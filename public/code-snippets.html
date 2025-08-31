@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL DB 2.0 Code Snippets</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        pre {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            tab-size: 4;
+        }
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 0;
+            border-bottom: 1px solid #ddd;
+            overflow-x: auto;
+        }
+        .tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            background-color: #f1f1f1;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            margin-right: 2px;
+            border-radius: 4px 4px 0 0;
+        }
+        .tab.active {
+            background-color: #3498db;
+            color: white;
+        }
+        .code-content {
+            display: none;
+        }
+        .code-content.active {
+            display: block;
+        }
+        .copy-btn {
+            float: right;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .copy-btn:hover {
+            background-color: #2980b9;
+        }
+        .note {
+            background-color: #fef9e7;
+            border-left: 4px solid #f1c40f;
+            padding: 10px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>NoSQL DB 2.0 Client Libraries</h1>
+    
+    <div class="card">
+        <h2>Getting Started</h2>
+        <p>Welcome to NoSQL DB 2.0! This guide will help you integrate our database into your applications. You'll need your Project API Key to get started.</p>
+        <div class="note">
+            <strong>Note:</strong> Your API key provides complete access to your project's data. Keep it secure and never expose it in client-side code that users can view.
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>JavaScript/Node.js Client</h2>
+        
+        <h3>Installation</h3>
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab(event, 'js-npm')">npm</div>
+            <div class="tab" onclick="switchTab(event, 'js-cdn')">CDN</div>
+        </div>
+        
+        <div class="code-content active" id="js-npm">
+            <button class="copy-btn" onclick="copyToClipboard('js-npm-code')">Copy</button>
+            <pre id="js-npm-code">// Install via npm
+npm install nosql-db-client
+
+// Or using yarn
+yarn add nosql-db-client</pre>
+        </div>
+        
+        <div class="code-content" id="js-cdn">
+            <button class="copy-btn" onclick="copyToClipboard('js-cdn-code')">Copy</button>
+            <pre id="js-cdn-code">&lt;!-- Include via CDN --&gt;
+&lt;script src="https://cdn.example.com/nosql-db-client.min.js"&gt;&lt;/script&gt;</pre>
+        </div>
+        
+        <h3>Basic Usage</h3>
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab(event, 'js-init')">Initialize</div>
+            <div class="tab" onclick="switchTab(event, 'js-create')">Create</div>
+            <div class="tab" onclick="switchTab(event, 'js-read')">Read</div>
+            <div class="tab" onclick="switchTab(event, 'js-query')">Query</div>
+            <div class="tab" onclick="switchTab(event, 'js-update')">Update</div>
+            <div class="tab" onclick="switchTab(event, 'js-delete')">Delete</div>
+            <div class="tab" onclick="switchTab(event, 'js-auth')">Auth</div>
+        </div>
+        
+        <div class="code-content active" id="js-init">
+            <button class="copy-btn" onclick="copyToClipboard('js-init-code')">Copy</button>
+            <pre id="js-init-code">// Initialize the client
+const { NoSQLClient } = require('nosql-db-client'); // For Node.js
+
+// Or for browser with CDN
+// const { NoSQLClient } = window.NoSQLDB;
+
+const client = new NoSQLClient({
+    apiKey: 'YOUR_API_KEY', 
+    apiUrl: 'http://localhost:3000' // Or your API endpoint
+});
+
+// Check connection
+client.status()
+    .then(status => console.log('Connected:', status))
+    .catch(err => console.error('Connection failed:', err));</pre>
+        </div>
+        
+        <div class="code-content" id="js-create">
+            <button class="copy-btn" onclick="copyToClipboard('js-create-code')">Copy</button>
+            <pre id="js-create-code">// Create a document in a collection
+const usersCollection = client.collection('users');
+
+// With auto-generated ID
+usersCollection.create({
+    name: 'John Doe',
+    email: 'john@example.com',
+    isActive: true,
+    createdAt: new Date().toISOString()
+}).then(newUser => {
+    console.log('Created user:', newUser);
+    console.log('User ID:', newUser.id); // Automatically generated ID
+}).catch(err => {
+    console.error('Error creating user:', err);
+});
+
+// With custom ID (not recommended, prefer auto-generated IDs)
+usersCollection.create({
+    id: 'custom-id-123', // Custom ID
+    name: 'Jane Smith',
+    email: 'jane@example.com',
+    isActive: true
+}).then(newUser => {
+    console.log('Created user with custom ID:', newUser);
+});</pre>
+        </div>
+        
+        <div class="code-content" id="js-read">
+            <button class="copy-btn" onclick="copyToClipboard('js-read-code')">Copy</button>
+            <pre id="js-read-code">// Get a document by ID
+const usersCollection = client.collection('users');
+
+usersCollection.get('document-id-123')
+    .then(user => {
+        if (user) {
+            console.log('Found user:', user);
+        } else {
+            console.log('User not found');
+        }
+    })
+    .catch(err => {
+        console.error('Error fetching user:', err);
+    });
+
+// Get all documents in a collection
+usersCollection.getAll()
+    .then(users => {
+        console.log(`Found ${users.length} users:`, users);
+    })
+    .catch(err => {
+        console.error('Error fetching users:', err);
+    });</pre>
+        </div>
+        
+        <div class="code-content" id="js-query">
+            <button class="copy-btn" onclick="copyToClipboard('js-query-code')">Copy</button>
+            <pre id="js-query-code">// Query documents with filters
+const usersCollection = client.collection('users');
+
+// Filter by a field
+usersCollection.query({
+    filter: { isActive: true }
+}).then(activeUsers => {
+    console.log(`Found ${activeUsers.length} active users`);
+});
+
+// Complex queries
+usersCollection.query({
+    filter: { 
+        isActive: true,
+        'profile.country': 'USA'  // Nested field
+    },
+    orderBy: 'createdAt:desc',    // Sort by creation date (descending)
+    limit: 10,                    // Get only 10 results
+    offset: 20                    // Skip the first 20 results
+}).then(users => {
+    console.log(`Found ${users.length} users matching criteria`);
+});</pre>
+        </div>
+        
+        <div class="code-content" id="js-update">
+            <button class="copy-btn" onclick="copyToClipboard('js-update-code')">Copy</button>
+            <pre id="js-update-code">// Update a document
+const usersCollection = client.collection('users');
+
+// Update by ID
+usersCollection.update('document-id-123', {
+    isActive: false,
+    lastLogin: new Date().toISOString()
+}).then(updatedUser => {
+    console.log('User updated:', updatedUser);
+}).catch(err => {
+    console.error('Error updating user:', err);
+});
+
+// Partial update (only specified fields will be changed)
+usersCollection.patch('document-id-123', {
+    status: 'away',
+    lastSeen: new Date().toISOString()
+}).then(updatedUser => {
+    console.log('User partially updated:', updatedUser);
+});</pre>
+        </div>
+        
+        <div class="code-content" id="js-delete">
+            <button class="copy-btn" onclick="copyToClipboard('js-delete-code')">Copy</button>
+            <pre id="js-delete-code">// Delete a document
+const usersCollection = client.collection('users');
+
+usersCollection.delete('document-id-123')
+    .then(result => {
+        console.log('User deleted:', result.deleted);
+    })
+    .catch(err => {
+        console.error('Error deleting user:', err);
+    });
+
+// Delete multiple documents matching criteria
+usersCollection.deleteWhere({ isActive: false })
+    .then(result => {
+        console.log(`Deleted ${result.count} inactive users`);
+    });</pre>
+        </div>
+        
+        <div class="code-content" id="js-auth">
+            <button class="copy-btn" onclick="copyToClipboard('js-auth-code')">Copy</button>
+            <pre id="js-auth-code">// User authentication (if you're using auth features)
+const auth = client.auth();
+
+// Register a new user
+auth.register({
+    email: 'newuser@example.com',
+    password: 'securePassword123',
+    username: 'newuser'
+}).then(result => {
+    console.log('User registered:', result);
+}).catch(err => {
+    console.error('Registration error:', err);
+});
+
+// Login
+auth.login({
+    email: 'user@example.com',
+    password: 'password123'
+}).then(result => {
+    console.log('Login successful:', result);
+    console.log('Auth token:', result.token);
+    
+    // Save the token for future requests
+    client.setAuthToken(result.token);
+}).catch(err => {
+    console.error('Login error:', err);
+});
+
+// Get current user (if logged in)
+auth.getCurrentUser()
+    .then(user => {
+        console.log('Current user:', user);
+    });</pre>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Python Client</h2>
+        
+        <h3>Installation</h3>
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab(event, 'py-pip')">pip</div>
+        </div>
+        
+        <div class="code-content active" id="py-pip">
+            <button class="copy-btn" onclick="copyToClipboard('py-pip-code')">Copy</button>
+            <pre id="py-pip-code"># Install via pip
+pip install nosqldb-client
+
+# Or using poetry
+poetry add nosqldb-client</pre>
+        </div>
+        
+        <h3>Basic Usage</h3>
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab(event, 'py-init')">Initialize</div>
+            <div class="tab" onclick="switchTab(event, 'py-crud')">CRUD Operations</div>
+            <div class="tab" onclick="switchTab(event, 'py-query')">Queries</div>
+        </div>
+        
+        <div class="code-content active" id="py-init">
+            <button class="copy-btn" onclick="copyToClipboard('py-init-code')">Copy</button>
+            <pre id="py-init-code">from nosqldb_client import NoSQLClient
+
+# Initialize the client
+client = NoSQLClient(
+    api_key="YOUR_API_KEY",
+    api_url="http://localhost:3000"  # Or your API endpoint
+)
+
+# Check connection
+try:
+    status = client.status()
+    print(f"Connected: {status}")
+except Exception as e:
+    print(f"Connection failed: {str(e)}")</pre>
+        </div>
+        
+        <div class="code-content" id="py-crud">
+            <button class="copy-btn" onclick="copyToClipboard('py-crud-code')">Copy</button>
+            <pre id="py-crud-code">from nosqldb_client import NoSQLClient
+from datetime import datetime
+import json
+
+client = NoSQLClient(api_key="YOUR_API_KEY")
+
+# Get a collection reference
+users = client.collection("users")
+
+# Create a document
+new_user = users.create({
+    "name": "John Python",
+    "email": "john@example.com",
+    "is_active": True,
+    "created_at": datetime.now().isoformat()
+})
+
+print(f"Created user with ID: {new_user['id']}")
+
+# Get a document by ID
+user = users.get(new_user["id"])
+print(f"Retrieved user: {user}")
+
+# Update a document
+updated_user = users.update(new_user["id"], {
+    "is_active": False,
+    "last_login": datetime.now().isoformat()
+})
+print(f"Updated user: {updated_user}")
+
+# Delete a document
+result = users.delete(new_user["id"])
+print(f"Deletion result: {result}")</pre>
+        </div>
+        
+        <div class="code-content" id="py-query">
+            <button class="copy-btn" onclick="copyToClipboard('py-query-code')">Copy</button>
+            <pre id="py-query-code">from nosqldb_client import NoSQLClient
+
+client = NoSQLClient(api_key="YOUR_API_KEY")
+users = client.collection("users")
+
+# Query with filters
+active_users = users.query(filter={"is_active": True})
+print(f"Found {len(active_users)} active users")
+
+# Complex query with sorting and pagination
+results = users.query(
+    filter={"is_active": True, "profile.country": "USA"},
+    order_by="created_at:desc",
+    limit=10,
+    offset=20
+)
+print(f"Found {len(results)} matching users")
+
+# Aggregation queries
+total_users = users.count()
+print(f"Total users: {total_users}")
+
+# Get all documents
+all_users = users.get_all()
+print(f"Retrieved all {len(all_users)} users")</pre>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Raw REST API Usage</h2>
+        <p>If you prefer to use the REST API directly, here are examples using common HTTP clients:</p>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab(event, 'curl-example')">cURL</div>
+            <div class="tab" onclick="switchTab(event, 'fetch-example')">Fetch API</div>
+            <div class="tab" onclick="switchTab(event, 'axios-example')">Axios</div>
+            <div class="tab" onclick="switchTab(event, 'requests-example')">Python Requests</div>
+        </div>
+        
+        <div class="code-content active" id="curl-example">
+            <button class="copy-btn" onclick="copyToClipboard('curl-code')">Copy</button>
+            <pre id="curl-code"># Check database status
+curl -X GET "http://localhost:3000/test/status" \
+  -H "X-Project-Key: YOUR_API_KEY"
+
+# Create a document
+curl -X POST "http://localhost:3000/api/database/users" \
+  -H "X-Project-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "isActive": true,
+    "createdAt": "2025-08-31T12:00:00Z"
+  }'
+
+# Get all documents in a collection
+curl -X GET "http://localhost:3000/api/database/users" \
+  -H "X-Project-Key: YOUR_API_KEY"
+
+# Get document by ID
+curl -X GET "http://localhost:3000/api/database/users/document-id-123" \
+  -H "X-Project-Key: YOUR_API_KEY"
+
+# Update document
+curl -X PATCH "http://localhost:3000/api/database/users/document-id-123" \
+  -H "X-Project-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "isActive": false,
+    "lastSeen": "2025-08-31T14:30:00Z"
+  }'
+
+# Delete document
+curl -X DELETE "http://localhost:3000/api/database/users/document-id-123" \
+  -H "X-Project-Key: YOUR_API_KEY"</pre>
+        </div>
+        
+        <div class="code-content" id="fetch-example">
+            <button class="copy-btn" onclick="copyToClipboard('fetch-code')">Copy</button>
+            <pre id="fetch-code">// Check database status
+fetch('http://localhost:3000/test/status', {
+  headers: {
+    'X-Project-Key': 'YOUR_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log('Status:', data))
+.catch(error => console.error('Error:', error));
+
+// Create a document
+fetch('http://localhost:3000/api/database/users', {
+  method: 'POST',
+  headers: {
+    'X-Project-Key': 'YOUR_API_KEY',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    name: 'John Doe',
+    email: 'john@example.com',
+    isActive: true,
+    createdAt: new Date().toISOString()
+  })
+})
+.then(response => response.json())
+.then(data => console.log('Created:', data))
+.catch(error => console.error('Error:', error));
+
+// Query documents with filter
+const filter = { isActive: true };
+fetch(`http://localhost:3000/api/database/users/query?filter=${encodeURIComponent(JSON.stringify(filter))}`, {
+  headers: {
+    'X-Project-Key': 'YOUR_API_KEY'
+  }
+})
+.then(response => response.json())
+.then(data => console.log('Query results:', data))
+.catch(error => console.error('Error:', error));</pre>
+        </div>
+        
+        <div class="code-content" id="axios-example">
+            <button class="copy-btn" onclick="copyToClipboard('axios-code')">Copy</button>
+            <pre id="axios-code">// First, install axios: npm install axios
+import axios from 'axios';
+
+// Create axios instance with default config
+const api = axios.create({
+  baseURL: 'http://localhost:3000',
+  headers: {
+    'X-Project-Key': 'YOUR_API_KEY'
+  }
+});
+
+// Check database status
+api.get('/test/status')
+  .then(response => console.log('Status:', response.data))
+  .catch(error => console.error('Error:', error));
+
+// Create a document
+api.post('/api/database/users', {
+  name: 'John Doe',
+  email: 'john@example.com',
+  isActive: true,
+  createdAt: new Date().toISOString()
+})
+  .then(response => console.log('Created user:', response.data))
+  .catch(error => console.error('Error:', error));
+
+// Get document by ID
+api.get(`/api/database/users/document-id-123`)
+  .then(response => console.log('User:', response.data))
+  .catch(error => console.error('Error:', error));
+
+// Query with filter
+const filter = { isActive: true };
+api.get(`/api/database/users/query`, {
+  params: {
+    filter: JSON.stringify(filter),
+    orderBy: 'createdAt:desc'
+  }
+})
+  .then(response => console.log('Query results:', response.data))
+  .catch(error => console.error('Error:', error));</pre>
+        </div>
+        
+        <div class="code-content" id="requests-example">
+            <button class="copy-btn" onclick="copyToClipboard('requests-code')">Copy</button>
+            <pre id="requests-code">import requests
+import json
+from datetime import datetime
+
+API_URL = "http://localhost:3000"
+API_KEY = "YOUR_API_KEY"
+HEADERS = {
+    "X-Project-Key": API_KEY,
+    "Content-Type": "application/json"
+}
+
+# Check database status
+response = requests.get(f"{API_URL}/test/status", headers=HEADERS)
+status = response.json()
+print("Status:", status)
+
+# Create a document
+user_data = {
+    "name": "John Python",
+    "email": "john@example.com",
+    "isActive": True,
+    "createdAt": datetime.now().isoformat()
+}
+
+response = requests.post(
+    f"{API_URL}/api/database/users", 
+    headers=HEADERS,
+    json=user_data
+)
+new_user = response.json()
+print(f"Created user: {new_user}")
+user_id = new_user.get('id')
+
+# Query documents with filter
+filter_data = {"isActive": True}
+params = {"filter": json.dumps(filter_data)}
+
+response = requests.get(
+    f"{API_URL}/api/database/users/query", 
+    headers=HEADERS,
+    params=params
+)
+results = response.json()
+print(f"Query results: {results}")
+
+# Update document
+if user_id:
+    update_data = {
+        "isActive": False,
+        "lastSeen": datetime.now().isoformat()
+    }
+    
+    response = requests.patch(
+        f"{API_URL}/api/database/users/{user_id}",
+        headers=HEADERS,
+        json=update_data
+    )
+    updated_user = response.json()
+    print(f"Updated user: {updated_user}")</pre>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>API Reference</h2>
+        <p>For full API documentation, please visit: <a href="/docs">/docs</a></p>
+    </div>
+
+    <script>
+        function switchTab(event, tabId) {
+            // Get all tabs and content
+            const parent = event.currentTarget.parentElement;
+            const tabs = parent.getElementsByClassName('tab');
+            const contentId = tabId;
+            
+            // Get the container that holds the content elements
+            const contentContainer = parent.nextElementSibling.parentElement;
+            const contents = contentContainer.getElementsByClassName('code-content');
+            
+            // Remove active class from all tabs and content
+            for (let i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+            
+            for (let i = 0; i < contents.length; i++) {
+                contents[i].classList.remove('active');
+            }
+            
+            // Add active class to current tab and content
+            event.currentTarget.classList.add('active');
+            document.getElementById(contentId).classList.add('active');
+        }
+        
+        function copyToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                // Show feedback
+                const button = event.currentTarget;
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                
+                // Reset after 2 seconds
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2000);
+            }, (err) => {
+                console.error('Could not copy text: ', err);
+            });
+        }
+    </script>
+</body>
+</html>

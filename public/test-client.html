@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL DB 2.0 Test Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        #result {
+            background-color: #f4f4f4;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        input[type=text] {
+            width: 100%;
+            padding: 12px 20px;
+            margin: 8px 0;
+            display: inline-block;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .card {
+            box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+            transition: 0.3s;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>NoSQL DB 2.0 Test Client</h1>
+    
+    <div class="card">
+        <h2>API Key Configuration</h2>
+        <input type="text" id="apiKey" placeholder="Enter your API Key (X-Project-Key)" />
+        <button onclick="saveApiKey()">Save API Key</button>
+    </div>
+    
+    <div class="card">
+        <h2>Test Database</h2>
+        <button onclick="checkDatabaseStatus()">Check Database Status</button>
+        <button onclick="createTestDocument()">Create Test Document</button>
+    </div>
+    
+    <div class="card">
+        <h2>Custom Document Operations</h2>
+        <input type="text" id="collectionName" placeholder="Collection name" value="users" />
+        <textarea id="documentData" style="width: 100%; height: 150px;" placeholder="{
+    &quot;name&quot;: &quot;John Doe&quot;,
+    &quot;email&quot;: &quot;john@example.com&quot;,
+    &quot;age&quot;: 30,
+    &quot;isActive&quot;: true,
+    &quot;tags&quot;: [&quot;customer&quot;, &quot;premium&quot;],
+    &quot;address&quot;: {
+        &quot;city&quot;: &quot;New York&quot;,
+        &quot;country&quot;: &quot;USA&quot;
+    }
+}"></textarea>
+        <button onclick="createCustomDocument()">Create Document (Auto-ID)</button>
+    </div>
+    
+    <div id="result">Results will appear here...</div>
+    
+    <script>
+        // Store API key in localStorage
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (apiKey) {
+                localStorage.setItem('nosqldb_apiKey', apiKey);
+                alert('API Key saved successfully!');
+            } else {
+                alert('Please enter a valid API Key');
+            }
+        }
+        
+        // Load API key from localStorage
+        function loadApiKey() {
+            const apiKey = localStorage.getItem('nosqldb_apiKey');
+            if (apiKey) {
+                document.getElementById('apiKey').value = apiKey;
+            }
+        }
+        
+        // Load API key when page loads
+        window.onload = loadApiKey;
+        
+        // Get API key
+        function getApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey) {
+                alert('Please enter an API Key first');
+                return null;
+            }
+            return apiKey;
+        }
+        
+        // Format JSON with indentation
+        function formatJSON(json) {
+            return JSON.stringify(json, null, 2);
+        }
+        
+        // Display results in the result div
+        function displayResult(data) {
+            const resultDiv = document.getElementById('result');
+            if (typeof data === 'object') {
+                resultDiv.textContent = formatJSON(data);
+            } else {
+                resultDiv.textContent = data;
+            }
+        }
+        
+        // Check database status
+        async function checkDatabaseStatus() {
+            const apiKey = getApiKey();
+            if (!apiKey) return;
+            
+            try {
+                displayResult('Checking database status...');
+                const response = await fetch('/test/status', {
+                    method: 'GET',
+                    headers: {
+                        'X-Project-Key': apiKey
+                    }
+                });
+                
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                displayResult(`Error: ${error.message}`);
+            }
+        }
+        
+        // Create a test document
+        async function createTestDocument() {
+            const apiKey = getApiKey();
+            if (!apiKey) return;
+            
+            try {
+                displayResult('Creating test document...');
+                const response = await fetch('/test/create-test-document', {
+                    method: 'POST',
+                    headers: {
+                        'X-Project-Key': apiKey,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                displayResult(`Error: ${error.message}`);
+            }
+        }
+        
+        // Create a custom document
+        async function createCustomDocument() {
+            const apiKey = getApiKey();
+            if (!apiKey) return;
+            
+            const collection = document.getElementById('collectionName').value.trim();
+            if (!collection) {
+                alert('Please enter a collection name');
+                return;
+            }
+            
+            let documentData;
+            try {
+                documentData = JSON.parse(document.getElementById('documentData').value);
+            } catch (error) {
+                alert('Invalid JSON data. Please check your document format.');
+                return;
+            }
+            
+            try {
+                displayResult('Creating custom document...');
+                const response = await fetch(`/db/${collection}`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Project-Key': apiKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(documentData)
+                });
+                
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                displayResult(`Error: ${error.message}`);
+            }
+        }
+    </script>
+</body>
+</html>

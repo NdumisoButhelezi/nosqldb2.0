@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL DB 2.0 Client</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            color: #3498db;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1em;
+            box-sizing: border-box;
+        }
+        
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: background-color 0.2s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        button.danger {
+            background-color: #e74c3c;
+        }
+        
+        button.danger:hover {
+            background-color: #c0392b;
+        }
+        
+        button.success {
+            background-color: #2ecc71;
+        }
+        
+        button.success:hover {
+            background-color: #27ae60;
+        }
+        
+        button.warning {
+            background-color: #f39c12;
+        }
+        
+        button.warning:hover {
+            background-color: #d35400;
+        }
+        
+        .code-editor {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 15px;
+            border-radius: 4px;
+            height: 200px;
+            overflow: auto;
+        }
+        
+        #response {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 15px;
+            border-radius: 4px;
+            overflow: auto;
+            min-height: 200px;
+            max-height: 500px;
+            white-space: pre-wrap;
+        }
+        
+        .tab {
+            overflow: hidden;
+            background-color: #f1f1f1;
+            border-radius: 4px 4px 0 0;
+        }
+        
+        .tab button {
+            background-color: inherit;
+            color: #333;
+            float: left;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            padding: 14px 16px;
+            transition: 0.3s;
+            font-size: 16px;
+            margin: 0;
+            border-radius: 0;
+        }
+        
+        .tab button:hover {
+            background-color: #ddd;
+        }
+        
+        .tab button.active {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .tabcontent {
+            display: none;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            animation: fadeEffect 1s;
+        }
+        
+        @keyframes fadeEffect {
+            from {opacity: 0;}
+            to {opacity: 1;}
+        }
+        
+        .collection-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .collection-item {
+            padding: 8px;
+            margin-bottom: 4px;
+            background-color: #f1f1f1;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .collection-item:hover {
+            background-color: #ddd;
+        }
+        
+        .collection-item.active {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .document-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .document-item {
+            padding: 8px;
+            margin-bottom: 4px;
+            background-color: #f1f1f1;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .document-item:hover {
+            background-color: #ddd;
+        }
+        
+        .document-item.active {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .api-status {
+            text-align: center;
+            margin: 10px 0;
+            padding: 5px;
+            border-radius: 4px;
+        }
+        
+        .api-status.connected {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .api-status.disconnected {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .filter-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .filter-controls input {
+            flex-grow: 1;
+        }
+        
+        .loading {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.2em;
+        }
+        
+        .error-message {
+            color: #e74c3c;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>NoSQL DB 2.0 Client</h1>
+    
+    <div class="card">
+        <h2>API Configuration</h2>
+        <input type="text" id="apiKey" placeholder="Enter your Project API Key" />
+        <input type="text" id="apiUrl" placeholder="API URL (e.g., http://localhost:3000)" value="http://localhost:3000" />
+        <div class="button-group">
+            <button id="saveConfig" class="success">Save Configuration</button>
+            <button id="testConnection" class="warning">Test Connection</button>
+        </div>
+        <div id="connectionStatus" class="api-status disconnected">Not connected</div>
+    </div>
+    
+    <div class="container">
+        <div class="left-panel">
+            <div class="card">
+                <h2>Collections</h2>
+                <div class="filter-controls">
+                    <input type="text" id="newCollectionName" placeholder="New collection name" />
+                    <button id="createCollection" class="success">Create</button>
+                </div>
+                <div class="collection-list" id="collectionList">
+                    <!-- Collections will be populated here -->
+                </div>
+                <button id="refreshCollections">Refresh Collections</button>
+            </div>
+            
+            <div class="card">
+                <h2>Documents</h2>
+                <div id="documentListContainer" class="hidden">
+                    <h3 id="currentCollection">No collection selected</h3>
+                    <div class="filter-controls">
+                        <input type="text" id="filterQuery" placeholder="Filter query (e.g., {&quot;isCompleted&quot;: false})" />
+                        <button id="applyFilter">Apply Filter</button>
+                    </div>
+                    <div class="document-list" id="documentList">
+                        <!-- Documents will be populated here -->
+                    </div>
+                    <button id="refreshDocuments">Refresh Documents</button>
+                    <button id="createDocumentBtn" class="success">Create New Document</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="right-panel">
+            <div class="card">
+                <div class="tab">
+                    <button class="tablinks active" onclick="openTab(event, 'documentTab')">Document</button>
+                    <button class="tablinks" onclick="openTab(event, 'queryTab')">Query</button>
+                    <button class="tablinks" onclick="openTab(event, 'authTab')">Auth</button>
+                </div>
+                
+                <div id="documentTab" class="tabcontent" style="display:block;">
+                    <h2>Document Editor</h2>
+                    <div id="documentEditor">
+                        <div id="noDocumentSelected">
+                            <p>Select a document from the list or create a new one.</p>
+                        </div>
+                        <div id="documentEditorContent" class="hidden">
+                            <textarea id="documentContent" class="code-editor" rows="10"></textarea>
+                            <div class="button-group">
+                                <button id="saveDocument" class="success">Save Document</button>
+                                <button id="deleteDocument" class="danger">Delete Document</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="queryTab" class="tabcontent">
+                    <h2>Custom Query</h2>
+                    <select id="queryMethod">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="PATCH">PATCH</option>
+                        <option value="DELETE">DELETE</option>
+                    </select>
+                    <input type="text" id="queryPath" placeholder="Path (e.g., /api/database/users)" />
+                    <textarea id="queryBody" class="code-editor" placeholder="Request body (JSON)" rows="5"></textarea>
+                    <button id="executeQuery">Execute Query</button>
+                </div>
+                
+                <div id="authTab" class="tabcontent">
+                    <h2>User Authentication</h2>
+                    <div class="tab">
+                        <button class="tablinks active" onclick="openSubTab(event, 'loginTab')">Login</button>
+                        <button class="tablinks" onclick="openSubTab(event, 'registerTab')">Register</button>
+                    </div>
+                    
+                    <div id="loginTab" class="tabcontent" style="display:block;">
+                        <input type="email" id="loginEmail" placeholder="Email" />
+                        <input type="password" id="loginPassword" placeholder="Password" />
+                        <button id="loginBtn">Login</button>
+                    </div>
+                    
+                    <div id="registerTab" class="tabcontent">
+                        <input type="email" id="registerEmail" placeholder="Email" />
+                        <input type="password" id="registerPassword" placeholder="Password" />
+                        <input type="text" id="registerUsername" placeholder="Username" />
+                        <button id="registerBtn">Register</button>
+                    </div>
+                    
+                    <div id="userProfile" class="hidden">
+                        <h3>User Profile</h3>
+                        <p id="userDetails"></p>
+                        <button id="logoutBtn" class="danger">Logout</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Response</h2>
+                <pre id="response">// Response will appear here</pre>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Document creation modal structure -->
+    <div id="createDocumentModal" class="hidden" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000; display:flex; justify-content:center; align-items:center;">
+        <div style="background:white; padding:20px; border-radius:8px; width:600px; max-width:90%;">
+            <h3>Create New Document</h3>
+            <textarea id="newDocumentContent" class="code-editor" rows="10" placeholder="{
+    // Enter your document data here
+    // Example:
+    &quot;name&quot;: &quot;John Doe&quot;,
+    &quot;email&quot;: &quot;john@example.com&quot;,
+    &quot;isActive&quot;: true,
+    &quot;createdAt&quot;: &quot;2025-08-31T10:00:00Z&quot;
+}"></textarea>
+            <div style="display:flex; justify-content:flex-end; margin-top:15px;">
+                <button id="cancelCreateDocument" class="warning" style="margin-right:10px;">Cancel</button>
+                <button id="confirmCreateDocument" class="success">Create Document</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Global variables
+        let apiKey = localStorage.getItem('db_api_key') || '';
+        let apiUrl = localStorage.getItem('db_api_url') || 'http://localhost:3000';
+        let currentCollection = null;
+        let currentDocument = null;
+        let currentUser = null;
+        let authToken = localStorage.getItem('db_auth_token') || null;
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load saved configuration
+            document.getElementById('apiKey').value = apiKey;
+            document.getElementById('apiUrl').value = apiUrl;
+            
+            // Check connection status
+            if (apiKey) {
+                testConnection();
+            }
+            
+            // Setup event handlers
+            setupEventHandlers();
+            
+            // Initialize UI
+            updateConnectionStatus(false);
+            
+            // Check authentication status
+            checkAuthStatus();
+        });
+        
+        // Event handlers setup
+        function setupEventHandlers() {
+            // Config and connection
+            document.getElementById('saveConfig').addEventListener('click', saveConfiguration);
+            document.getElementById('testConnection').addEventListener('click', testConnection);
+            
+            // Collections
+            document.getElementById('createCollection').addEventListener('click', createCollection);
+            document.getElementById('refreshCollections').addEventListener('click', loadCollections);
+            
+            // Documents
+            document.getElementById('refreshDocuments').addEventListener('click', () => {
+                if (currentCollection) {
+                    loadDocuments(currentCollection);
+                }
+            });
+            document.getElementById('applyFilter').addEventListener('click', () => {
+                if (currentCollection) {
+                    loadDocuments(currentCollection, document.getElementById('filterQuery').value);
+                }
+            });
+            document.getElementById('createDocumentBtn').addEventListener('click', showCreateDocumentModal);
+            document.getElementById('cancelCreateDocument').addEventListener('click', hideCreateDocumentModal);
+            document.getElementById('confirmCreateDocument').addEventListener('click', createNewDocument);
+            
+            // Document operations
+            document.getElementById('saveDocument').addEventListener('click', saveCurrentDocument);
+            document.getElementById('deleteDocument').addEventListener('click', deleteCurrentDocument);
+            
+            // Query execution
+            document.getElementById('executeQuery').addEventListener('click', executeCustomQuery);
+            
+            // Auth
+            document.getElementById('loginBtn').addEventListener('click', loginUser);
+            document.getElementById('registerBtn').addEventListener('click', registerUser);
+            document.getElementById('logoutBtn').addEventListener('click', logoutUser);
+        }
+        
+        // Save API configuration
+        function saveConfiguration() {
+            const newApiKey = document.getElementById('apiKey').value.trim();
+            const newApiUrl = document.getElementById('apiUrl').value.trim();
+            
+            if (!newApiKey) {
+                showError('API Key is required');
+                return;
+            }
+            
+            if (!newApiUrl) {
+                showError('API URL is required');
+                return;
+            }
+            
+            // Save to global vars and localStorage
+            apiKey = newApiKey;
+            apiUrl = newApiUrl;
+            localStorage.setItem('db_api_key', apiKey);
+            localStorage.setItem('db_api_url', apiUrl);
+            
+            // Test the connection
+            testConnection();
+        }
+        
+        // Test connection to the API
+        async function testConnection() {
+            try {
+                updateConnectionStatus(false, 'Connecting...');
+                
+                const response = await fetchWithAuth('/test/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    displayResponse(data);
+                    updateConnectionStatus(true, `Connected to project: ${data.project.id}`);
+                    
+                    // Load collections after successful connection
+                    loadCollections();
+                    return true;
+                } else {
+                    const errorData = await response.json();
+                    displayResponse(errorData);
+                    updateConnectionStatus(false, `Connection failed: ${errorData.error || 'Unknown error'}`);
+                    return false;
+                }
+            } catch (error) {
+                displayResponse({ error: error.message });
+                updateConnectionStatus(false, `Connection failed: ${error.message}`);
+                return false;
+            }
+        }
+        
+        // Update connection status indicator
+        function updateConnectionStatus(isConnected, message = null) {
+            const statusElement = document.getElementById('connectionStatus');
+            statusElement.className = isConnected ? 'api-status connected' : 'api-status disconnected';
+            statusElement.textContent = message || (isConnected ? 'Connected' : 'Not connected');
+        }
+        
+        // Load collections
+        async function loadCollections() {
+            try {
+                document.getElementById('collectionList').innerHTML = '<div class="loading">Loading collections...</div>';
+                
+                const response = await fetchWithAuth('/test/status?details=true');
+                if (!response.ok) {
+                    throw new Error(`Failed to load collections: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResponse(data);
+                
+                const collectionList = document.getElementById('collectionList');
+                collectionList.innerHTML = '';
+                
+                if (data.collections && Object.keys(data.collections).length > 0) {
+                    // Sort collections alphabetically
+                    const collections = Object.keys(data.collections).sort();
+                    
+                    collections.forEach(collection => {
+                        const collectionItem = document.createElement('div');
+                        collectionItem.className = 'collection-item';
+                        collectionItem.textContent = `${collection} (${data.collections[collection].documentCount})`;
+                        collectionItem.dataset.name = collection;
+                        
+                        collectionItem.addEventListener('click', () => {
+                            // Update active collection
+                            document.querySelectorAll('.collection-item').forEach(item => {
+                                item.classList.remove('active');
+                            });
+                            collectionItem.classList.add('active');
+                            
+                            // Load documents for this collection
+                            currentCollection = collection;
+                            document.getElementById('currentCollection').textContent = collection;
+                            document.getElementById('documentListContainer').classList.remove('hidden');
+                            loadDocuments(collection);
+                        });
+                        
+                        collectionList.appendChild(collectionItem);
+                    });
+                } else {
+                    collectionList.innerHTML = '<div class="collection-item">No collections found</div>';
+                }
+            } catch (error) {
+                displayResponse({ error: error.message });
+                document.getElementById('collectionList').innerHTML = `<div class="error-message">Error: ${error.message}</div>`;
+            }
+        }
+        
+        // Create a new collection
+        async function createCollection() {
+            const collectionName = document.getElementById('newCollectionName').value.trim();
+            
+            if (!collectionName) {
+                showError('Collection name is required');
+                return;
+            }
+            
+            if (!/^[a-zA-Z0-9_-]+$/.test(collectionName)) {
+                showError('Invalid collection name. Use only letters, numbers, underscores, and hyphens.');
+                return;
+            }
+            
+            try {
+                // Create a test document in the new collection to initialize it
+                const response = await fetchWithAuth(`/test/create-test-document?collection=${collectionName}`, {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Failed to create collection: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResponse(data);
+                
+                // Reload collections
+                loadCollections();
+                
+                // Clear input
+                document.getElementById('newCollectionName').value = '';
+            } catch (error) {
+                displayResponse({ error: error.message });
+                showError(`Failed to create collection: ${error.message}`);
+            }
+        }
+        
+        // Load documents for a collection
+        async function loadDocuments(collection, filter = null) {
+            try {
+                document.getElementById('documentList').innerHTML = '<div class="loading">Loading documents...</div>';
+                
+                let endpoint = `/api/database/${collection}`;
+                
+                // Apply filter if provided
+                if (filter) {
+                    try {
+                        const filterObj = JSON.parse(filter);
+                        endpoint += `/query?filter=${encodeURIComponent(JSON.stringify(filterObj))}`;
+                    } catch (e) {
+                        showError(`Invalid filter JSON: ${e.message}`);
+                    }
+                }
+                
+                const response = await fetchWithAuth(endpoint);
+                if (!response.ok) {
+                    throw new Error(`Failed to load documents: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResponse(data);
+                
+                const documentList = document.getElementById('documentList');
+                documentList.innerHTML = '';
+                
+                if (data.documents && data.documents.length > 0) {
+                    data.documents.forEach(doc => {
+                        const documentItem = document.createElement('div');
+                        documentItem.className = 'document-item';
+                        
+                        // Determine document ID
+                        const docId = doc._meta?.id || doc.id || '';
+                        
+                        // Create document title
+                        let title = docId;
+                        if (doc.title || doc.name) {
+                            title = `${doc.title || doc.name} (${docId.substring(0, 8)}...)`;
+                        }
+                        
+                        documentItem.textContent = title;
+                        documentItem.dataset.id = docId;
+                        documentItem.dataset.document = JSON.stringify(doc);
+                        
+                        documentItem.addEventListener('click', () => {
+                            // Update active document
+                            document.querySelectorAll('.document-item').forEach(item => {
+                                item.classList.remove('active');
+                            });
+                            documentItem.classList.add('active');
+                            
+                            // Display document in editor
+                            currentDocument = {
+                                id: docId,
+                                data: doc
+                            };
+                            
+                            document.getElementById('noDocumentSelected').classList.add('hidden');
+                            document.getElementById('documentEditorContent').classList.remove('hidden');
+                            document.getElementById('documentContent').value = JSON.stringify(doc, null, 2);
+                        });
+                        
+                        documentList.appendChild(documentItem);
+                    });
+                } else {
+                    documentList.innerHTML = '<div class="document-item">No documents found</div>';
+                }
+            } catch (error) {
+                displayResponse({ error: error.message });
+                document.getElementById('documentList').innerHTML = `<div class="error-message">Error: ${error.message}</div>`;
+            }
+        }
+        
+        // Create document modal controls
+        function showCreateDocumentModal() {
+            if (!currentCollection) {
+                showError('Please select a collection first');
+                return;
+            }
+            
+            document.getElementById('newDocumentContent').value = `{
+    "title": "New Document",
+    "description": "Created on ${new Date().toISOString()}",
+    "isCompleted": false,
+    "createdAt": "${new Date().toISOString()}",
+    "userId": "${currentUser?.userId || 'anonymous'}"
+}`;
+            
+            document.getElementById('createDocumentModal').style.display = 'flex';
+        }
+        
+        function hideCreateDocumentModal() {
+            document.getElementById('createDocumentModal').style.display = 'none';
+        }
+        
+        // Create a new document
+        async function createNewDocument() {
+            if (!currentCollection) {
+                showError('No collection selected');
+                hideCreateDocumentModal();
+                return;
+            }
+            
+            try {
+                // Parse document data
+                const documentData = JSON.parse(document.getElementById('newDocumentContent').value);
+                
+                // Create document
+                const response = await fetchWithAuth(`/api/database/${currentCollection}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(documentData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Failed to create document: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResponse(data);
+                
+                // Hide modal
+                hideCreateDocumentModal();
+                
+                // Reload documents
+                loadDocuments(currentCollection);
+            } catch (error) {
+                if (error.name === 'SyntaxError') {
+                    showError('Invalid JSON syntax in document data');
+                } else {
+                    displayResponse({ error: error.message });
+                    showError(`Failed to create document: ${error.message}`);
+                }
+            }
+        }
+        
+        // Save the current document
+        async function saveCurrentDocument() {
+            if (!currentCollection || !currentDocument) {
+                showError('No document selected');
+                return;
+            }
+            
+            try {
+                // Parse updated document data
+                const updatedData = JSON.parse(document.getElementById('documentContent').value);
+                
+                // Update document
+                const response = await fetchWithAuth(`/api/database/${currentCollection}/${currentDocument.id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(updatedData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Failed to update document: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResponse(data);
+                
+                // Reload documents to reflect changes
+                loadDocuments(currentCollection);
+            } catch (error) {
+                if (error.name === 'SyntaxError') {
+                    showError('Invalid JSON syntax in document data');
+                } else {
+                    displayResponse({ error: error.message });
+                    showError(`Failed to update document: ${error.message}`);
+                }
+            }
+        }
+        
+        // Delete the current document
+        async function deleteCurrentDocument() {
+            if (!currentCollection || !currentDocument) {
+                showError('No document selected');
+                return;
+            }
+            
+            if (!confirm(`Are you sure you want to delete this document (${currentDocument.id})?`)) {
+                return;
+            }
+            
+            try {
+                // Delete document
+                const response = await fetchWithAuth(`/api/database/${currentCollection}/${currentDocument.id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Failed to delete document: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResponse(data);
+                
+                // Reset document editor
+                currentDocument = null;
+                document.getElementById('noDocumentSelected').classList.remove('hidden');
+                document.getElementById('documentEditorContent').classList.add('hidden');
+                
+                // Reload documents
+                loadDocuments(currentCollection);
+            } catch (error) {
+                displayResponse({ error: error.message });
+                showError(`Failed to delete document: ${error.message}`);
+            }
+        }
+        
+        // Execute a custom query
+        async function executeCustomQuery() {
+            const method = document.getElementById('queryMethod').value;
+            let path = document.getElementById('queryPath').value.trim();
+            const bodyText = document.getElementById('queryBody').value.trim();
+            
+            if (!path) {
+                showError('Path is required');
+                return;
+            }
+            
+            // Ensure path starts with a slash
+            if (!path.startsWith('/')) {
+                path = '/' + path;
+            }
+            
+            try {
+                const options = {
+                    method: method
+                };
+                
+                // Add body for POST, PUT, PATCH methods
+                if (['POST', 'PUT', 'PATCH'].includes(method) && bodyText) {
+                    options.headers = {
+                        'Content-Type': 'application/json'
+                    };
+                    options.body = bodyText;
+                }
+                
+                const response = await fetchWithAuth(path, options);
+                let data;
+                
+                try {
+                    data = await response.json();
+                } catch (e) {
+                    const text = await response.text();
+                    data = { text };
+                }
+                
+                displayResponse({
+                    status: response.status,
+                    statusText: response.statusText,
+                    data
+                });
+            } catch (error) {
+                displayResponse({ error: error.message });
+            }
+        }
+        
+        // Authentication functions
+        async function loginUser() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!email || !password) {
+                showError('Email and password are required');
+                return;
+            }
+            
+            try {
+                const response = await fetchWithAuth('/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Login failed');
+                }
+                
+                const data = await response.json();
+                displayResponse(data);
+                
+                if (data.token) {
+                    // Save token
+                    authToken = data.token;
+                    localStorage.setItem('db_auth_token', authToken);
+                    
+                    // Update UI
+                    currentUser = data.user || { email };
+                    updateAuthUI();
+                }
+            } catch (error) {
+                displayResponse({ error: error.message });
+                showError(`Login failed: ${error.message}`);
+            }
+        }
+        
+        async function registerUser() {
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            const username = document.getElementById('registerUsername').value.trim();
+            
+            if (!email || !password) {
+                showError('Email and password are required');
+                return;
+            }
+            
+            try {
+                const response = await fetchWithAuth('/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        email, 
+                        password,
+                        username: username || undefined
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Registration failed');
+                }
+                
+                const data = await response.json();
+                displayResponse(data);
+                
+                showError('Registration successful! You can now login.', 'success');
+            } catch (error) {
+                displayResponse({ error: error.message });
+                showError(`Registration failed: ${error.message}`);
+            }
+        }
+        
+        function logoutUser() {
+            // Clear auth data
+            authToken = null;
+            currentUser = null;
+            localStorage.removeItem('db_auth_token');
+            
+            // Update UI
+            updateAuthUI();
+            displayResponse({ message: 'Logged out successfully' });
+        }
+        
+        async function checkAuthStatus() {
+            if (!authToken) {
+                updateAuthUI();
+                return;
+            }
+            
+            try {
+                const response = await fetchWithAuth('/auth/verify', {
+                    method: 'GET'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    currentUser = data.user;
+                    updateAuthUI();
+                } else {
+                    // Token invalid
+                    logoutUser();
+                }
+            } catch (error) {
+                console.error('Auth check error:', error);
+                logoutUser();
+            }
+        }
+        
+        function updateAuthUI() {
+            const loginTab = document.getElementById('loginTab');
+            const registerTab = document.getElementById('registerTab');
+            const userProfile = document.getElementById('userProfile');
+            const userDetails = document.getElementById('userDetails');
+            
+            if (currentUser) {
+                loginTab.style.display = 'none';
+                registerTab.style.display = 'none';
+                userProfile.classList.remove('hidden');
+                
+                // Display user info
+                userDetails.innerHTML = `
+                    <strong>Email:</strong> ${currentUser.email || 'N/A'}<br>
+                    <strong>User ID:</strong> ${currentUser.userId || 'N/A'}<br>
+                    ${currentUser.username ? `<strong>Username:</strong> ${currentUser.username}<br>` : ''}
+                    <strong>Status:</strong> Authenticated
+                `;
+            } else {
+                loginTab.style.display = 'block';
+                registerTab.style.display = 'none'; // Start with login tab
+                userProfile.classList.add('hidden');
+            }
+        }
+        
+        // Helper function to display API response
+        function displayResponse(data) {
+            const responseElement = document.getElementById('response');
+            responseElement.textContent = JSON.stringify(data, null, 2);
+            
+            // Scroll to bottom of response
+            responseElement.scrollTop = responseElement.scrollHeight;
+        }
+        
+        // Helper function to show error message
+        function showError(message, type = 'error') {
+            // You can replace this with a more sophisticated error display
+            alert(message);
+        }
+        
+        // Helper function for API requests with auth
+        async function fetchWithAuth(endpoint, options = {}) {
+            // Ensure options has headers
+            if (!options.headers) {
+                options.headers = {};
+            }
+            
+            // Add API key
+            if (apiKey) {
+                options.headers['X-Project-Key'] = apiKey;
+            }
+            
+            // Add auth token if available
+            if (authToken) {
+                options.headers['Authorization'] = `Bearer ${authToken}`;
+            }
+            
+            // Construct full URL
+            const url = endpoint.startsWith('http') ? endpoint : apiUrl + endpoint;
+            
+            // Make the request
+            return fetch(url, options);
+        }
+        
+        // Tab navigation functions
+        function openTab(evt, tabName) {
+            // Hide all tab content
+            const tabcontent = document.getElementsByClassName("tabcontent");
+            for (let i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            
+            // Remove active class from tab buttons
+            const tablinks = document.getElementsByClassName("tablinks");
+            for (let i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            
+            // Show current tab and add active class to button
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+        
+        function openSubTab(evt, tabName) {
+            // Hide all tab content within the auth tab
+            const tabcontent = document.getElementById('authTab').getElementsByClassName("tabcontent");
+            for (let i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            
+            // Remove active class from tab buttons
+            const tablinks = document.getElementById('authTab').getElementsByClassName("tablinks");
+            for (let i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            
+            // Show current tab and add active class to button
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+    </script>
+</body>
+</html>

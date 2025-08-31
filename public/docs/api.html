@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth BaaS API Documentation</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1, h2, h3, h4 {
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+        }
+        h1 { color: #2c3e50; }
+        h2 { color: #3498db; border-bottom: 1px solid #eee; padding-bottom: 0.3em; }
+        h3 { color: #2980b9; }
+        pre {
+            background-color: #f6f8fa;
+            border-radius: 3px;
+            padding: 16px;
+            overflow: auto;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+        code {
+            background-color: #f6f8fa;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 1em 0;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f6f8fa;
+        }
+        .endpoint {
+            background-color: #e7f4ff;
+            border-left: 4px solid #3498db;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        .method {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            margin-right: 8px;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .get { background-color: #61affe; }
+        .post { background-color: #49cc90; }
+        .put { background-color: #fca130; }
+        .delete { background-color: #f93e3e; }
+    </style>
+</head>
+<body>
+    <h1>Authentication Backend-as-a-Service (Auth BaaS)</h1>
+    <p>A complete authentication solution that developers can integrate into their applications.</p>
+    
+    <h2>Features</h2>
+    <ul>
+        <li><strong>Multi-tenant Architecture:</strong> Each project gets isolated user management</li>
+        <li><strong>JWT Token Security:</strong> Secure authentication with project-specific signing keys</li>
+        <li><strong>RESTful API:</strong> Simple integration with any programming language</li>
+        <li><strong>User Management:</strong> Complete CRUD operations for user accounts</li>
+        <li><strong>Project Analytics:</strong> Track user registrations and login statistics</li>
+        <li><strong>Cross-platform:</strong> Works with web, mobile, and desktop applications</li>
+    </ul>
+
+    <h2>Quick Start</h2>
+
+    <h3>1. Register Your Project</h3>
+    <pre><code>curl -X POST https://your-auth-baas.netlify.app/api/register-project \
+  -H "Content-Type: application/json" \
+  -d '{
+    "projectName": "My App",
+    "ownerEmail": "developer@example.com",
+    "description": "My awesome application"
+  }'</code></pre>
+    
+    <p>Response:</p>
+    <pre><code>{
+  "message": "Project registered successfully",
+  "project": {
+    "id": "123",
+    "projectName": "My App",
+    "apiKey": "your-unique-api-key",
+    "secretKey": "your-secret-key"
+  }
+}</code></pre>
+
+    <h3>2. Use Your API Key</h3>
+    <p>Include your project API key in all requests:</p>
+    <pre><code>X-Project-Key: your-unique-api-key</code></pre>
+
+    <h2>API Endpoints</h2>
+
+    <h3>Project Management</h3>
+
+    <div class="endpoint">
+        <span class="method post">POST</span>
+        <code>/api/register-project</code>
+        <p>Register a new project to use the Auth BaaS service.</p>
+        <h4>Request Body:</h4>
+        <pre><code>{
+  "projectName": "My App",
+  "ownerEmail": "developer@example.com",
+  "description": "My awesome application"
+}</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method get">GET</span>
+        <code>/api/project</code>
+        <p>Get project details.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method put">PUT</span>
+        <code>/api/project</code>
+        <p>Update project settings.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key</code></pre>
+        <h4>Request Body:</h4>
+        <pre><code>{
+  "projectName": "Updated App Name",
+  "description": "Updated description",
+  "settings": {
+    "tokenExpiry": "48h",
+    "passwordMinLength": 10
+  }
+}</code></pre>
+    </div>
+
+    <h3>Authentication</h3>
+
+    <div class="endpoint">
+        <span class="method post">POST</span>
+        <code>/api/auth/register</code>
+        <p>Register a new user for a project.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key
+Content-Type: application/json</code></pre>
+        <h4>Request Body:</h4>
+        <pre><code>{
+  "username": "johndoe",
+  "password": "securepassword",
+  "email": "john@example.com",
+  "userData": {
+    "firstName": "John",
+    "lastName": "Doe"
+  }
+}</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method post">POST</span>
+        <code>/api/auth/login</code>
+        <p>Authenticate a user and receive a JWT token.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key
+Content-Type: application/json</code></pre>
+        <h4>Request Body:</h4>
+        <pre><code>{
+  "username": "johndoe",
+  "password": "securepassword"
+}</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method get">GET</span>
+        <code>/api/auth/verify</code>
+        <p>Verify a JWT token is valid.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key
+Authorization: Bearer your-jwt-token</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method post">POST</span>
+        <code>/api/auth/refresh</code>
+        <p>Refresh an existing valid JWT token.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key
+Authorization: Bearer your-jwt-token</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method get">GET</span>
+        <code>/api/auth/users</code>
+        <p>Get all users for a project.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method get">GET</span>
+        <code>/api/auth/users/:userId</code>
+        <p>Get a specific user by ID.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key
+Authorization: Bearer your-jwt-token</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method put">PUT</span>
+        <code>/api/auth/users/:userId</code>
+        <p>Update a user's information.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key
+Authorization: Bearer your-jwt-token</code></pre>
+        <h4>Request Body:</h4>
+        <pre><code>{
+  "email": "newemail@example.com",
+  "userData": {
+    "firstName": "John",
+    "lastName": "Smith"
+  },
+  "currentPassword": "oldpassword",
+  "newPassword": "newpassword"
+}</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method delete">DELETE</span>
+        <code>/api/auth/users/:userId</code>
+        <p>Delete a user.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key
+Authorization: Bearer your-jwt-token</code></pre>
+    </div>
+
+    <h3>Stats & Analytics</h3>
+
+    <div class="endpoint">
+        <span class="method get">GET</span>
+        <code>/api/project/stats</code>
+        <p>Get project statistics including registrations and logins.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key</code></pre>
+    </div>
+
+    <div class="endpoint">
+        <span class="method get">GET</span>
+        <code>/api/project/activity</code>
+        <p>Get detailed user activity for a project.</p>
+        <h4>Headers:</h4>
+        <pre><code>X-Project-Key: your-unique-api-key</code></pre>
+        <h4>Query Parameters:</h4>
+        <pre><code>userId (optional) - Filter by user ID
+type (optional) - Filter by activity type (register, login)
+limit (optional) - Number of items per page (default: 100)
+offset (optional) - Pagination offset (default: 0)</code></pre>
+    </div>
+
+    <h2>Client Libraries</h2>
+
+    <h3>JavaScript/TypeScript</h3>
+    <pre><code>const auth = new AuthService('https://your-auth-baas.netlify.app/api', 'your-api-key');
+
+// Register
+const result = await auth.register('username', 'password', 'email@example.com');
+
+// Login
+const result = await auth.login('username', 'password');
+
+// Verify
+const result = await auth.verify();</code></pre>
+
+    <h3>Python</h3>
+    <pre><code>import requests
+
+class AuthService:
+    def __init__(self, base_url, api_key):
+        self.base_url = base_url
+        self.api_key = api_key
+        self.token = None
+    
+    def register(self, username, password, email=""):
+        response = requests.post(f"{self.base_url}/auth/register", 
+            headers={
+                'Content-Type': 'application/json',
+                'X-Project-Key': self.api_key
+            },
+            json={
+                'username': username,
+                'password': password,
+                'email': email
+            }
+        )
+        data = response.json()
+        if response.status_code == 200:
+            self.token = data['token']
+        return data</code></pre>
+
+    <footer>
+        <p>© 2025 Auth BaaS. All rights reserved.</p>
+    </footer>
+</body>
+</html>

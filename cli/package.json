@@ -1,0 +1,17 @@
+{
+  "name": "nosqldb-cli",
+  "version": "1.0.0",
+  "description": "Command line interface for NoSQL DB 2.0",
+  "main": "bin/nosqldb.js",
+  "bin": {
+    "nosqldb": "./bin/nosqldb.js"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "NoSQL DB Team",
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^11.0.0"
+  }
+}

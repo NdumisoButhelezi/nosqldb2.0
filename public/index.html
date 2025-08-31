@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth BaaS - Authentication Backend as a Service</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1, h2, h3 {
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+        }
+        h1 { color: #2c3e50; }
+        h2 { color: #3498db; border-bottom: 1px solid #eee; padding-bottom: 0.3em; }
+        h3 { color: #2980b9; }
+        pre {
+            background-color: #f6f8fa;
+            border-radius: 3px;
+            padding: 16px;
+            overflow: auto;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+        code {
+            background-color: #f6f8fa;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .feature-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .feature-card h3 {
+            margin-top: 0;
+        }
+        .hero {
+            text-align: center;
+            margin: 40px 0;
+            padding: 40px 0;
+        }
+        .hero h1 {
+            font-size: 2.5em;
+            margin-bottom: 0.3em;
+        }
+        .hero p {
+            font-size: 1.2em;
+            color: #555;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <h1>Authentication Backend-as-a-Service</h1>
+        <p>A complete authentication solution that developers can integrate into their applications.</p>
+        <a href="/docs" class="btn">API Documentation</a>
+        <a href="/examples" class="btn">Examples</a>
+    </div>
+
+    <h2>Features</h2>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <h3>Multi-tenant Architecture</h3>
+            <p>Each project gets isolated user management with dedicated API keys and signing keys.</p>
+        </div>
+        <div class="feature-card">
+            <h3>JWT Token Security</h3>
+            <p>Secure authentication with project-specific signing keys and configurable token expiration.</p>
+        </div>
+        <div class="feature-card">
+            <h3>RESTful API</h3>
+            <p>Simple integration with any programming language through a clean, well-documented API.</p>
+        </div>
+        <div class="feature-card">
+            <h3>User Management</h3>
+            <p>Complete CRUD operations for user accounts with password hashing and validation.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Database Service</h3>
+            <p>Firestore-like document database for storing application data with powerful querying.</p>
+        </div>
+        <div class="feature-card">
+            <h3>File Storage</h3>
+            <p>Store images, audio files, and documents directly with your application data.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Project Analytics</h3>
+            <p>Track user registrations, login statistics, and database usage to understand your app.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Cross-platform</h3>
+            <p>Works with web, mobile, and desktop applications using our client libraries.</p>
+        </div>
+    </div>
+
+    <h2>Quick Start</h2>
+
+    <h3>1. Register Your Project</h3>
+    <pre><code>curl -X POST https://your-auth-baas.netlify.app/api/register-project \
+  -H "Content-Type: application/json" \
+  -d '{
+    "projectName": "My App",
+    "ownerEmail": "developer@example.com",
+    "description": "My awesome application"
+  }'</code></pre>
+    
+    <h3>2. Use Your API Key</h3>
+    <p>Include your project API key in all requests:</p>
+    <pre><code>X-Project-Key: your-unique-api-key</code></pre>
+
+    <h3>3. Integrate with Your App</h3>
+    <p>Use our client libraries to easily integrate with your application:</p>
+    
+    <pre><code>// JavaScript example
+const client = new AuthBaaSClient('https://your-auth-baas.netlify.app', 'your-api-key');
+
+// Authentication
+const registerResult = await client.register('username', 'password', 'email@example.com');
+const loginResult = await client.login('username', 'password');
+
+// Database operations
+const document = await client.collection('products').add({
+  name: 'Example Product',
+  price: 29.99,
+  inStock: true
+});
+
+// File storage
+const fileInput = document.getElementById('fileInput');
+const uploadResult = await client.storage('images').upload(fileInput.files[0]);</code></pre>
+
+    <h2>Use Cases</h2>
+    <ul>
+        <li><strong>Mobile Apps:</strong> User authentication and data storage for iOS/Android apps</li>
+        <li><strong>Web Applications:</strong> Complete backend solution for SPAs with auth and database</li>
+        <li><strong>Microservices:</strong> Centralized authentication and data storage service</li>
+        <li><strong>Prototyping:</strong> Quick backend setup for MVPs without database configuration</li>
+        <li><strong>Multi-tenant SaaS:</strong> Isolated user management and data per tenant</li>
+        <li><strong>IoT Applications:</strong> Simple API for device authentication and data storage</li>
+    </ul>
+
+    <h2>Client Libraries</h2>
+    <ul>
+        <li><a href="/examples/auth-client.js">JavaScript/TypeScript</a></li>
+        <li><a href="/examples/python-client.py">Python</a></li>
+        <li><a href="/examples/php-client.php">PHP</a></li>
+    </ul>
+
+    <footer>
+        <p>© 2025 Auth BaaS. All rights reserved.</p>
+    </footer>
+</body>
+</html>

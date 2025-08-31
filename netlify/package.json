@@ -1,0 +1,22 @@
+{
+  "name": "auth-baas-netlify",
+  "version": "1.0.0",
+  "description": "Authentication Backend-as-a-Service - Netlify Functions",
+  "main": "netlify/functions/api.js",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.0",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.0",
+    "lowdb": "^5.1.0",
+    "serverless-http": "^3.1.1",
+    "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "netlify-cli": "^15.0.0"
+  }
+}

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Diagnostic</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>NoSQL DB Client Diagnostic</h1>
+    
+    <p>This page will diagnose any issues with the NoSQL DB client library.</p>
+    
+    <button id="diagnose">Run Diagnostic</button>
+    
+    <h2>Client Library Status:</h2>
+    <pre id="client-status">Click "Run Diagnostic" to check client status</pre>
+    
+    <h2>Detailed Diagnostics:</h2>
+    <pre id="diagnostics"></pre>
+    
+    <!-- Load the client library -->
+    <script src="/js/nosql-db-client.js"></script>
+    
+    <script>
+        // Helper to output diagnostics
+        function log(message, isError = false) {
+            const diagnostics = document.getElementById('diagnostics');
+            const div = document.createElement('div');
+            div.textContent = message;
+            div.className = isError ? 'error' : 'success';
+            diagnostics.appendChild(div);
+        }
+        
+        // Run diagnostic
+        document.getElementById('diagnose').addEventListener('click', function() {
+            const clientStatus = document.getElementById('client-status');
+            const diagnostics = document.getElementById('diagnostics');
+            
+            // Clear previous results
+            clientStatus.textContent = 'Running diagnostics...';
+            diagnostics.textContent = '';
+            
+            // Check global objects
+            const globalObjectsAvailable = {
+                'window.NoSQLDB': typeof window.NoSQLDB !== 'undefined',
+                'window.NoSQLClient': typeof window.NoSQLClient !== 'undefined',
+                'NoSQLDB': typeof NoSQLDB !== 'undefined',
+                'NoSQLClient': typeof NoSQLClient !== 'undefined'
+            };
+            
+            log('1. Checking global objects availability:');
+            for (const [name, available] of Object.entries(globalObjectsAvailable)) {
+                log(`  - ${name}: ${available ? 'Available ✓' : 'Not available ✗'}`, !available);
+            }
+            
+            // Check if any client is available
+            let clientAvailable = false;
+            let clientToUse = null;
+            let clientSource = '';
+            
+            if (typeof window.NoSQLDB !== 'undefined' && typeof window.NoSQLDB.NoSQLClient === 'function') {
+                clientAvailable = true;
+                clientToUse = window.NoSQLDB.NoSQLClient;
+                clientSource = 'window.NoSQLDB.NoSQLClient';
+            } else if (typeof window.NoSQLClient === 'function') {
+                clientAvailable = true;
+                clientToUse = window.NoSQLClient;
+                clientSource = 'window.NoSQLClient';
+            } else if (typeof NoSQLClient === 'function') {
+                clientAvailable = true;
+                clientToUse = NoSQLClient;
+                clientSource = 'NoSQLClient';
+            } else if (typeof NoSQLDB !== 'undefined' && typeof NoSQLDB.NoSQLClient === 'function') {
+                clientAvailable = true;
+                clientToUse = NoSQLDB.NoSQLClient;
+                clientSource = 'NoSQLDB.NoSQLClient';
+            }
+            
+            log('2. Client availability check:');
+            log(`  - Client available: ${clientAvailable ? 'Yes ✓' : 'No ✗'}`, !clientAvailable);
+            if (clientAvailable) {
+                log(`  - Client source: ${clientSource}`);
+            }
+            
+            // Try to instantiate client
+            log('3. Client instantiation:');
+            try {
+                if (!clientAvailable) {
+                    throw new Error('No client constructor available');
+                }
+                
+                const client = new clientToUse({
+                    apiKey: '868e5ef6-bcd5-477c-92ce-e9b75003b2c8',
+                    apiUrl: 'http://localhost:3000'
+                });
+                
+                log('  - Client instantiated successfully ✓');
+                
+                // Show client properties
+                log('4. Client properties:');
+                log(`  - API URL: ${client.config.apiUrl}`);
+                log(`  - API Key: ${client.config.apiKey.substring(0, 8)}...`);
+                log(`  - Version: ${client.config.version}`);
+                
+                // Try making a request
+                log('5. Attempting API connection:');
+                client.status()
+                    .then(status => {
+                        log('  - API connection successful ✓');
+                        log(`  - Status: ${JSON.stringify(status)}`);
+                        clientStatus.textContent = 'Client library loaded and working correctly ✓';
+                    })
+                    .catch(err => {
+                        log(`  - API connection failed: ${err.message} ✗`, true);
+                        clientStatus.textContent = `Client instantiated but API connection failed: ${err.message}`;
+                    });
+            } catch (err) {
+                log(`  - Client instantiation failed: ${err.message} ✗`, true);
+                clientStatus.textContent = `Client library not working: ${err.message}`;
+            }
+            
+            // Check script loading
+            log('6. Script loading:');
+            const scripts = document.querySelectorAll('script');
+            let clientScriptFound = false;
+            
+            for (const script of scripts) {
+                if (script.src && script.src.includes('nosql-db-client.js')) {
+                    clientScriptFound = true;
+                    log(`  - Client script found: ${script.src} ✓`);
+                }
+            }
+            
+            if (!clientScriptFound) {
+                log('  - Client script not found in document ✗', true);
+            }
+            
+            // Add inspector for browser console
+            window.inspectNoSQLClient = function() {
+                console.log('NoSQLDB:', window.NoSQLDB);
+                console.log('NoSQLClient:', window.NoSQLClient);
+                return { 
+                    NoSQLDB: window.NoSQLDB,
+                    NoSQLClient: window.NoSQLClient 
+                };
+            };
+            log('7. Debug helper:');
+            log('  - Run window.inspectNoSQLClient() in browser console to inspect client objects');
+        });
+    </script>
+</body>
+</html>

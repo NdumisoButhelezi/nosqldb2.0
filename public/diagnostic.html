@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NoSQL DB Diagnostic Tool</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 1000px; margin: 0 auto; }
+        .panel { margin-bottom: 20px; border: 1px solid #ddd; border-radius: 5px; }
+        .panel-header { background-color: #f5f5f5; padding: 10px; border-bottom: 1px solid #ddd; }
+        .panel-body { padding: 15px; }
+        .log { background-color: #2b2b2b; color: #f8f8f8; padding: 10px; border-radius: 4px; font-family: monospace; height: 150px; overflow: auto; margin-bottom: 10px; }
+        .log .error { color: #ff6b6b; }
+        .log .success { color: #69db7c; }
+        .log .info { color: #4dabf7; }
+        button { margin: 5px; padding: 8px 15px; cursor: pointer; }
+        .btn-primary { background-color: #4dabf7; color: white; border: none; border-radius: 4px; }
+        .btn-success { background-color: #69db7c; color: white; border: none; border-radius: 4px; }
+        .btn-danger { background-color: #ff6b6b; color: white; border: none; border-radius: 4px; }
+        pre { background-color: #f5f5f5; padding: 10px; border-radius: 4px; overflow: auto; }
+        textarea { width: 100%; height: 100px; }
+    </style>
+</head>
+<body>
+    <h1>NoSQL DB 2.0 Diagnostic Tool</h1>
+    
+    <div class="panel">
+        <div class="panel-header">
+            <h3>1. API Configuration</h3>
+        </div>
+        <div class="panel-body">
+            <div class="form-group">
+                <label>API Base URL:</label>
+                <input type="text" id="apiUrl" value="http://localhost:3000" style="width: 300px;">
+            </div>
+            <div class="form-group">
+                <label>Project API Key:</label>
+                <input type="text" id="apiKey" value="868e5ef6-bcd5-477c-92ce-e9b75003b2c8" style="width: 300px;">
+            </div>
+            <div class="form-group">
+                <label>Collection Name:</label>
+                <input type="text" id="collectionName" value="todos" style="width: 300px;">
+            </div>
+            <div class="form-group">
+                <label>Filter JSON (for query tests):</label>
+                <input type="text" id="filter-input" value='{"isCompleted": false}' style="width: 300px;">
+            </div>
+            <div class="form-group">
+                <label>Order By:</label>
+                <input type="text" id="order-by" value="createdAt:desc" style="width: 300px;">
+            </div>
+            <button onclick="testConnection()" class="btn-primary">Test Connection</button>
+        </div>
+    </div>
+    
+    <div class="panel">
+        <div class="panel-header">
+            <h3>2. Database Diagnostics</h3>
+        </div>
+        <div class="panel-body">
+            <button onclick="checkDatabaseStatus()" class="btn-primary">Check Database Status</button>
+            <button onclick="createTestDoc()" class="btn-success">Create Test Document</button>
+            <button onclick="queryDocs()" class="btn-primary">Query Documents</button>
+            <button onclick="testClientFlow()" class="btn-danger">Test Original Client Flow</button>
+            <button onclick="testServerApiFormat()" class="btn-primary">Test Server API Format</button>
+            <div id="console" class="log">
+                <!-- Console output will appear here -->
+            </div>
+        </div>
+    </div>
+    
+    <div class="panel">
+        <div class="panel-header">
+            <h3>3. Raw Request</h3>
+        </div>
+        <div class="panel-body">
+            <div style="display: flex; margin-bottom: 10px;">
+                <select id="method" style="margin-right: 10px;">
+                    <option value="GET">GET</option>
+                    <option value="POST" selected>POST</option>
+                    <option value="DELETE">DELETE</option>
+                </select>
+                <input type="text" id="endpoint" value="/db/todos" style="flex-grow: 1;">
+            </div>
+            <textarea id="requestBody">{
+  "title": "Raw Request Test",
+  "completed": false,
+  "priority": "medium"
+}</textarea>
+            <button onclick="sendRawRequest()" class="btn-primary">Send Request</button>
+        </div>
+    </div>
+    
+    <div class="panel">
+        <div class="panel-header">
+            <h3>4. Response</h3>
+        </div>
+        <div class="panel-body">
+            <pre id="response">Response will appear here...</pre>
+        </div>
+    </div>
+    
+    <script>
+        // Console logging
+        function log(message, type = 'info') {
+            const console = document.getElementById('console');
+            const line = document.createElement('div');
+            line.className = type;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            console.appendChild(line);
+            console.scrollTop = console.scrollHeight;
+        }
+        
+        // Display response
+        function showResponse(data) {
+            document.getElementById('response').textContent = 
+                typeof data === 'object' ? JSON.stringify(data, null, 2) : data;
+        }
+        
+        // Helper function to make API requests
+        async function apiRequest(endpoint, method = 'GET', body = null) {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const apiKey = document.getElementById('apiKey').value;
+            
+            log(`Making ${method} request to ${apiUrl}${endpoint}`);
+            
+            const headers = {
+                'X-Project-Key': apiKey
+            };
+            
+            if (body) {
+                headers['Content-Type'] = 'application/json';
+                log(`Request body: ${JSON.stringify(body)}`);
+            }
+            
+            try {
+                const options = {
+                    method,
+                    headers
+                };
+                
+                if (body) {
+                    options.body = JSON.stringify(body);
+                }
+                
+                log(`Request headers: ${JSON.stringify(headers)}`);
+                
+                const fullUrl = `${apiUrl}${endpoint}`;
+                log(`Full URL: ${fullUrl}`, 'info');
+                
+                const response = await fetch(fullUrl, options);
+                const responseStatusText = `${response.status} ${response.statusText}`;
+                log(`Response status: ${responseStatusText}`, response.ok ? 'success' : 'error');
+                
+                // Log all response headers for debugging
+                log('Response headers:', 'info');
+                response.headers.forEach((value, name) => {
+                    log(`  ${name}: ${value}`, 'info');
+                });
+                
+                // Check content type to determine how to process the response
+                const contentType = response.headers.get('content-type');
+                let data;
+                let rawText;
+                
+                try {
+                    // Always try to get the raw text first for logging
+                    rawText = await response.clone().text();
+                    
+                    if (contentType && contentType.includes('application/json')) {
+                        try {
+                            data = JSON.parse(rawText);
+                            log('Received valid JSON response');
+                            
+                            // Log the structure of the response
+                            if (typeof data === 'object' && data !== null) {
+                                log(`Response structure: ${Object.keys(data).join(', ')}`, 'info');
+                                
+                                // If it contains a document, check its structure
+                                if (data.documents && Array.isArray(data.documents) && data.documents.length > 0) {
+                                    const firstDoc = data.documents[0];
+                                    log(`First document keys: ${Object.keys(firstDoc).join(', ')}`, 'info');
+                                }
+                            }
+                        } catch (jsonError) {
+                            log(`Error parsing JSON: ${jsonError.message}`, 'error');
+                            log(`Raw response text: ${rawText.substring(0, 200)}${rawText.length > 200 ? '...' : ''}`, 'error');
+                            
+                            // For non-JSON responses, create a simple object with the text
+                            data = { 
+                                responseType: contentType || 'unknown',
+                                textLength: rawText.length,
+                                textPreview: rawText.substring(0, 100) + (rawText.length > 100 ? '...' : ''),
+                                parsingError: jsonError.message
+                            };
+                        }
+                    } else {
+                        log(`Received non-JSON response (${contentType || 'unknown type'})`);
+                        // For non-JSON responses, create a simple object with the text
+                        data = { 
+                            responseType: contentType || 'unknown',
+                            textLength: rawText.length,
+                            textPreview: rawText.substring(0, 100) + (rawText.length > 100 ? '...' : '')
+                        };
+                    }
+                } catch (textError) {
+                    log(`Error reading response body: ${textError.message}`, 'error');
+                    data = { 
+                        responseType: contentType || 'unknown',
+                        error: 'Could not read response body',
+                        errorDetail: textError.message
+                    };
+                }
+                
+                if (!response.ok) {
+                    const errorMessage = (data && data.error) ? data.error : `API request failed with status ${responseStatusText}`;
+                    log(`Error: ${errorMessage}`, 'error');
+                    
+                    // Try to get more details from the response if available
+                    if (data && data.message) {
+                        log(`Error message: ${data.message}`, 'error');
+                    }
+                    if (data && data.details) {
+                        log(`Error details: ${JSON.stringify(data.details)}`, 'error');
+                    }
+                    
+                    throw new Error(errorMessage);
+                }
+                
+                return data;
+            } catch (error) {
+                log(`Error: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+        
+        // Test connection
+        async function testConnection() {
+            try {
+                log('Testing API connection...');
+                
+                // Use a more direct approach that doesn't rely on JSON response
+                const apiUrl = document.getElementById('apiUrl').value;
+                const apiKey = document.getElementById('apiKey').value;
+                
+                log(`Testing connection to ${apiUrl}...`);
+                
+                // First try the test status endpoint which should return JSON
+                try {
+                    const response = await fetch(`${apiUrl}/test/status`, {
+                        headers: {
+                            'X-Project-Key': apiKey
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        log('Connection successful - database status endpoint responded', 'success');
+                        showResponse(data);
+                        return;
+                    }
+                } catch (e) {
+                    log('Status endpoint test failed, trying direct server test', 'info');
+                }
+                
+                // If status endpoint fails, check if server is up at all
+                const response = await fetch(apiUrl);
+                log(`Server responded with status: ${response.status}`, response.ok ? 'success' : 'error');
+                
+                if (response.ok) {
+                    log('API server is running but may not accept the provided API key', 'info');
+                    showResponse({ 
+                        status: 'Connected', 
+                        message: 'Server is running but could not verify API key' 
+                    });
+                } else {
+                    throw new Error(`Server returned status ${response.status}`);
+                }
+            } catch (error) {
+                log(`Connection test failed: ${error.message}`, 'error');
+                showResponse({ status: 'Failed', error: error.message });
+            }
+        }
+        
+        // Check database status
+        async function checkDatabaseStatus() {
+            try {
+                log('Checking database status...');
+                const data = await apiRequest('/test/status');
+                log('Database status check successful', 'success');
+                showResponse(data);
+            } catch (error) {
+                log(`Database status check failed: ${error.message}`, 'error');
+                showResponse({ status: 'Failed', error: error.message });
+            }
+        }
+        
+        // Create test document
+        async function createTestDoc() {
+            try {
+                const collectionName = document.getElementById('collectionName').value;
+                log(`Creating test document in collection '${collectionName}'...`);
+                
+                const testDoc = {
+                    title: 'Diagnostic Test Todo',
+                    description: 'Created by diagnostic tool',
+                    isCompleted: false, // Using isCompleted instead of completed
+                    createdAt: new Date().toISOString(),
+                    priority: 'high'
+                };
+                
+                // Try both the /api/database and /db endpoints
+                let success = false;
+                
+                // First try the /api/database endpoint
+                try {
+                    log('Trying creation with /api/database endpoint...');
+                    const data = await apiRequest(`/api/database/${collectionName}`, 'POST', testDoc);
+                    
+                    // Check different possible formats for the document ID
+                    let documentId = null;
+                    if (data.id) {
+                        documentId = data.id;
+                    } else if (data.documentId) {
+                        documentId = data.documentId;
+                    } else if (data.data && data.data.id) {
+                        documentId = data.data.id;
+                    }
+                    
+                    if (documentId) {
+                        log(`Document created with ID: ${documentId}`, 'success');
+                    } else {
+                        log('Document created but ID not found in response', 'error');
+                    }
+                    
+                    success = true;
+                    showResponse(data);
+                } catch (apiDatabaseError) {
+                    log(`Creation with /api/database failed: ${apiDatabaseError.message}`, 'error');
+                    
+                    // If the first attempt fails, try the /db endpoint
+                    try {
+                        log('Trying creation with /db endpoint...');
+                        const data = await apiRequest(`/db/${collectionName}`, 'POST', testDoc);
+                        
+                        // Check for document ID
+                        if (data.documentId) {
+                            log(`Document created with ID: ${data.documentId}`, 'success');
+                        } else if (data.id) {
+                            log(`Document created with ID: ${data.id}`, 'success');
+                        } else {
+                            log('Document created but ID not found in response', 'error');
+                        }
+                        
+                        success = true;
+                        showResponse(data);
+                    } catch (dbEndpointError) {
+                        log(`Creation with /db also failed: ${dbEndpointError.message}`, 'error');
+                        showResponse({ status: 'Failed', error: dbEndpointError.message });
+                    }
+                }
+            } catch (error) {
+                log(`Document creation failed: ${error.message}`, 'error');
+                showResponse({ status: 'Failed', error: error.message });
+            }
+        }
+        
+        // Query documents
+        async function queryDocs() {
+            try {
+                const collectionName = document.getElementById('collectionName').value;
+                log(`Querying documents in collection '${collectionName}'...`);
+                
+                // Try both the /api/database and /db endpoints
+                let success = false;
+                
+                // First try the /api/database endpoint
+                try {
+                    log('Trying query with /api/database endpoint...');
+                    const data = await apiRequest(`/api/database/${collectionName}`);
+                    
+                    // Check for documents in different possible formats
+                    if (data.documents && Array.isArray(data.documents)) {
+                        log(`Found ${data.documents.length} documents`, 'success');
+                    } else if (Array.isArray(data)) {
+                        log(`Found ${data.length} documents (array format)`, 'success');
+                    } else {
+                        log('Query response format unexpected', 'info');
+                    }
+                    
+                    success = true;
+                    showResponse(data);
+                } catch (apiDatabaseError) {
+                    log(`Query with /api/database failed: ${apiDatabaseError.message}`, 'error');
+                    
+                    // If the first attempt fails, try the /db endpoint
+                    try {
+                        log('Trying query with /db endpoint...');
+                        const data = await apiRequest(`/db/${collectionName}`);
+                        
+                        if (data.documents && data.documents.length > 0) {
+                            log(`Found ${data.documents.length} documents`, 'success');
+                        } else if (Array.isArray(data) && data.length > 0) {
+                            log(`Found ${data.length} documents (array format)`, 'success');
+                        } else {
+                            log('No documents found or empty response', 'info');
+                        }
+                        
+                        success = true;
+                        showResponse(data);
+                    } catch (dbEndpointError) {
+                        log(`Query with /db also failed: ${dbEndpointError.message}`, 'error');
+                        showResponse({ status: 'Failed', error: dbEndpointError.message });
+                    }
+                }
+            } catch (error) {
+                log(`Query failed: ${error.message}`, 'error');
+                showResponse({ status: 'Failed', error: error.message });
+            }
+        }
+        
+        // Send raw request
+        async function sendRawRequest() {
+            try {
+                const method = document.getElementById('method').value;
+                const endpoint = document.getElementById('endpoint').value;
+                let body = null;
+                
+                if (method === 'POST') {
+                    try {
+                        body = JSON.parse(document.getElementById('requestBody').value);
+                    } catch (e) {
+                        log('Invalid JSON in request body', 'error');
+                        showResponse({ status: 'Failed', error: 'Invalid JSON in request body' });
+                        return;
+                    }
+                }
+                
+                log(`Sending ${method} request to ${endpoint}...`);
+                const data = await apiRequest(endpoint, method, body);
+                log('Request successful', 'success');
+                showResponse(data);
+            } catch (error) {
+                log(`Request failed: ${error.message}`, 'error');
+                showResponse({ status: 'Failed', error: error.message });
+            }
+        }
+        
+        // Test the original client flow exactly as implemented
+        async function testClientFlow() {
+            try {
+                log('Testing exact client flow from original client...', 'info');
+                
+                // STEP 1: Get configuration as the client would
+                const apiUrl = document.getElementById('apiUrl').value;
+                const apiKey = document.getElementById('apiKey').value;
+                const collectionName = document.getElementById('collectionName').value;
+                
+                log(`Using API URL: ${apiUrl}, Collection: ${collectionName}`);
+                
+                // Try a direct health check first to verify connectivity
+                log('1. Checking API connectivity with health check...');
+                try {
+                    const healthCheckResponse = await fetch(`${apiUrl}/api/health-check`, {
+                        headers: {
+                            'X-Project-Key': apiKey
+                        }
+                    });
+                    
+                    const healthCheckText = await healthCheckResponse.text();
+                    try {
+                        const healthCheckJson = JSON.parse(healthCheckText);
+                        log(`Health check response: ${JSON.stringify(healthCheckJson)}`, 'success');
+                    } catch (e) {
+                        log(`Health check returned text (not JSON): ${healthCheckText}`, 'info');
+                    }
+                    
+                    if (!healthCheckResponse.ok) {
+                        log(`Health check failed with status: ${healthCheckResponse.status}`, 'error');
+                    }
+                } catch (healthError) {
+                    log(`Health check error: ${healthError.message}`, 'error');
+                }
+                
+                // STEP 2: Create a document exactly like the client would
+                log('2. Creating a test document...');
+                
+                const documentData = {
+                    title: "Test from original client flow",
+                    description: "This follows the exact same code path as the original client",
+                    isCompleted: false,
+                    priority: "high",
+                    tags: ["test", "original-client"],
+                    createdAt: new Date().toISOString()
+                };
+                
+                log(`Document to create: ${JSON.stringify(documentData)}`, 'info');
+                
+                // Try both the /api/database and /db endpoints
+                let createSuccess = false;
+                let documentId = null;
+                
+                // First try the /api/database endpoint
+                try {
+                    log('Trying /api/database endpoint for creation...');
+                    const createResponse = await fetch(`${apiUrl}/api/database/${collectionName}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Project-Key': apiKey
+                        },
+                        body: JSON.stringify(documentData)
+                    });
+                    
+                    const responseText = await createResponse.text();
+                    let createResult;
+                    
+                    try {
+                        createResult = JSON.parse(responseText);
+                        log(`Create response: ${JSON.stringify(createResult)}`, 'info');
+                    } catch (e) {
+                        log(`Create returned non-JSON response: ${responseText}`, 'error');
+                        throw new Error('Expected JSON response for document creation');
+                    }
+                    
+                    if (!createResponse.ok) {
+                        const errorMessage = createResult.error || 'Unknown error';
+                        log(`Document creation failed: ${errorMessage}`, 'error');
+                    } else {
+                        createSuccess = true;
+                        
+                        // Check different response formats to find the document ID
+                        if (createResult.id) {
+                            documentId = createResult.id;
+                            log(`Document created with ID (direct): ${documentId}`, 'success');
+                        } else if (createResult.documentId) {
+                            documentId = createResult.documentId;
+                            log(`Document created with ID (documentId): ${documentId}`, 'success');
+                        } else if (createResult.data && createResult.data.id) {
+                            documentId = createResult.data.id;
+                            log(`Document created with ID (nested data.id): ${documentId}`, 'success');
+                        } else if (createResult._meta && createResult._meta.id) {
+                            documentId = createResult._meta.id;
+                            log(`Document created with ID (_meta.id): ${documentId}`, 'success');
+                        } else {
+                            log('WARNING: Could not find document ID in the response', 'error');
+                            log(`Response structure: ${JSON.stringify(Object.keys(createResult))}`, 'info');
+                        }
+                    }
+                } catch (apiDatabaseError) {
+                    log(`Error with /api/database endpoint: ${apiDatabaseError.message}`, 'error');
+                    
+                    // If the first attempt fails, try the /db endpoint
+                    try {
+                        log('Trying fallback /db endpoint for creation...');
+                        const createResponse = await fetch(`${apiUrl}/db/${collectionName}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Project-Key': apiKey
+                            },
+                            body: JSON.stringify(documentData)
+                        });
+                        
+                        const responseText = await createResponse.text();
+                        let createResult;
+                        
+                        try {
+                            createResult = JSON.parse(responseText);
+                            log(`Create response (fallback): ${JSON.stringify(createResult)}`, 'info');
+                        } catch (e) {
+                            log(`Create returned non-JSON response (fallback): ${responseText}`, 'error');
+                            throw new Error('Expected JSON response for document creation');
+                        }
+                        
+                        if (!createResponse.ok) {
+                            const errorMessage = createResult.error || 'Unknown error';
+                            log(`Document creation failed (fallback): ${errorMessage}`, 'error');
+                        } else {
+                            createSuccess = true;
+                            
+                            // Check different response formats to find the document ID
+                            if (createResult.documentId) {
+                                documentId = createResult.documentId;
+                                log(`Document created with ID: ${documentId}`, 'success');
+                            } else if (createResult.id) {
+                                documentId = createResult.id;
+                                log(`Document created with ID (direct): ${documentId}`, 'success');
+                            } else {
+                                log('WARNING: Could not find document ID in the response', 'error');
+                                log(`Response structure: ${JSON.stringify(Object.keys(createResult))}`, 'info');
+                            }
+                        }
+                    } catch (dbEndpointError) {
+                        log(`Error with fallback endpoint: ${dbEndpointError.message}`, 'error');
+                    }
+                }
+                
+                if (!createSuccess) {
+                    throw new Error('Document creation failed on both endpoints');
+                }
+                
+                // STEP 3: Query documents exactly like the client would
+                log('3. Querying documents...');
+                
+                // Try both endpoints for querying
+                let querySuccess = false;
+                let queryResult;
+                
+                // First try the /api/database endpoint
+                try {
+                    log('Trying /api/database endpoint for query...');
+                    
+                    // This mimics the client.collection(collectionName).query() call
+                    let queryUrl = `${apiUrl}/api/database/${collectionName}`;
+                    
+                    // Add filter if specified - mimic the client code
+                    const filterInput = document.getElementById('filter-input')?.value;
+                    if (filterInput) {
+                        try {
+                            const filters = JSON.parse(filterInput);
+                            queryUrl += `?filter=${encodeURIComponent(JSON.stringify(filters))}`;
+                            
+                            // Add ordering if specified - mimic the client code
+                            const orderBy = document.getElementById('order-by')?.value;
+                            if (orderBy) {
+                                queryUrl += `&orderBy=${encodeURIComponent(orderBy)}`;
+                            }
+                        } catch (e) {
+                            log(`Invalid filter JSON: ${e.message}`, 'error');
+                        }
+                    } else {
+                        // Add ordering without filter if specified
+                        const orderBy = document.getElementById('order-by')?.value;
+                        if (orderBy) {
+                            queryUrl += `?orderBy=${encodeURIComponent(orderBy)}`;
+                        }
+                    }
+                    
+                    log(`Query URL: ${queryUrl}`, 'info');
+                    
+                    const queryResponse = await fetch(queryUrl, {
+                        headers: {
+                            'X-Project-Key': apiKey
+                        }
+                    });
+                    
+                    const responseText = await queryResponse.text();
+                    
+                    try {
+                        queryResult = JSON.parse(responseText);
+                        log(`Query response: ${JSON.stringify(queryResult).substring(0, 100)}...`, 'info');
+                        querySuccess = true;
+                    } catch (e) {
+                        log(`Query returned non-JSON response: ${responseText.substring(0, 100)}...`, 'error');
+                        throw new Error('Expected JSON response for query');
+                    }
+                } catch (apiDatabaseError) {
+                    log(`Error with /api/database query: ${apiDatabaseError.message}`, 'error');
+                    
+                    // If the first attempt fails, try the /db endpoint
+                    try {
+                        log('Trying fallback /db endpoint for query...');
+                        
+                        let queryUrl = `${apiUrl}/db/${collectionName}`;
+                        
+                        // Add filter if specified - mimic the client code with 'where' parameter
+                        const filterInput = document.getElementById('filter-input')?.value;
+                        if (filterInput) {
+                            try {
+                                const filters = JSON.parse(filterInput);
+                                queryUrl += `?where=${encodeURIComponent(JSON.stringify(filters))}`;
+                                
+                                // Add ordering if specified - mimic the client code
+                                const orderBy = document.getElementById('order-by')?.value;
+                                if (orderBy) {
+                                    queryUrl += `&orderBy=${encodeURIComponent(orderBy)}`;
+                                }
+                            } catch (e) {
+                                log(`Invalid filter JSON: ${e.message}`, 'error');
+                            }
+                        } else {
+                            // Add ordering without filter if specified
+                            const orderBy = document.getElementById('order-by')?.value;
+                            if (orderBy) {
+                                queryUrl += `?orderBy=${encodeURIComponent(orderBy)}`;
+                            }
+                        }
+                        
+                        log(`Fallback query URL: ${queryUrl}`, 'info');
+                        
+                        const queryResponse = await fetch(queryUrl, {
+                            headers: {
+                                'X-Project-Key': apiKey
+                            }
+                        });
+                        
+                        const responseText = await queryResponse.text();
+                        
+                        try {
+                            queryResult = JSON.parse(responseText);
+                            log(`Query response (fallback): ${JSON.stringify(queryResult).substring(0, 100)}...`, 'info');
+                            querySuccess = true;
+                        } catch (e) {
+                            log(`Query returned non-JSON response (fallback): ${responseText.substring(0, 100)}...`, 'error');
+                            throw new Error('Expected JSON response for query');
+                        }
+                    } catch (dbEndpointError) {
+                        log(`Error with fallback query: ${dbEndpointError.message}`, 'error');
+                    }
+                }
+                
+                if (!querySuccess || !queryResult) {
+                    throw new Error('Document query failed on both endpoints');
+                }
+                
+                // STEP 4: Check the query result structure that the client expects
+                if (queryResult.hasOwnProperty('documents')) {
+                    if (!Array.isArray(queryResult.documents)) {
+                        log('WARNING: "documents" property is not an array!', 'error');
+                    } else {
+                        log(`Query returned ${queryResult.documents.length} documents`, 'success');
+                        
+                        if (queryResult.documents.length > 0) {
+                            // Check if documents have the expected structure
+                            const firstDoc = queryResult.documents[0];
+                            log(`First document structure: ${JSON.stringify(firstDoc)}`, 'info');
+                            
+                            // Check for different possible ID formats
+                            if (firstDoc._meta && firstDoc._meta.id) {
+                                log('Document has _meta.id structure (expected by client)', 'success');
+                            } else if (firstDoc.id) {
+                                log('Document has direct id property', 'info');
+                            } else {
+                                log('WARNING: Cannot find document ID in response document!', 'error');
+                            }
+                        }
+                    }
+                } else if (Array.isArray(queryResult)) {
+                    log(`Query returned array with ${queryResult.length} documents`, 'info');
+                    
+                    if (queryResult.length > 0) {
+                        // Check if array items have the expected structure
+                        const firstDoc = queryResult[0];
+                        log(`First document structure: ${JSON.stringify(firstDoc)}`, 'info');
+                        
+                        // Check for different possible ID formats
+                        if (firstDoc._meta && firstDoc._meta.id) {
+                            log('Document has _meta.id structure', 'success');
+                        } else if (firstDoc.id) {
+                            log('Document has direct id property', 'info');
+                        } else {
+                            log('WARNING: Cannot find document ID in response document!', 'error');
+                        }
+                    }
+                } else {
+                    log('WARNING: Response does not contain expected "documents" array!', 'error');
+                    log(`Response keys: ${Object.keys(queryResult).join(', ')}`, 'info');
+                }
+                
+                // STEP 5: Try to get a document by ID if we have one
+                if (documentId) {
+                    log(`4. Getting document by ID: ${documentId}`);
+                    
+                    try {
+                        // Try the /api/database endpoint first
+                        log('Trying /api/database endpoint for getById...');
+                        const getResponse = await fetch(`${apiUrl}/api/database/${collectionName}/${documentId}`, {
+                            headers: {
+                                'X-Project-Key': apiKey
+                            }
+                        });
+                        
+                        if (getResponse.ok) {
+                            const getResult = await getResponse.json();
+                            log(`Successfully retrieved document by ID`, 'success');
+                            log(`Document by ID: ${JSON.stringify(getResult)}`, 'info');
+                        } else {
+                            log(`Failed to get document by ID: ${getResponse.status}`, 'error');
+                            
+                            // Try the /db endpoint as fallback
+                            log('Trying fallback /db endpoint for getById...');
+                            const getResponseFallback = await fetch(`${apiUrl}/db/${collectionName}/${documentId}`, {
+                                headers: {
+                                    'X-Project-Key': apiKey
+                                }
+                            });
+                            
+                            if (getResponseFallback.ok) {
+                                const getResult = await getResponseFallback.json();
+                                log(`Successfully retrieved document by ID (fallback)`, 'success');
+                                log(`Document by ID: ${JSON.stringify(getResult)}`, 'info');
+                            } else {
+                                log(`Failed to get document by ID (fallback): ${getResponseFallback.status}`, 'error');
+                            }
+                        }
+                    } catch (getError) {
+                        log(`Error getting document by ID: ${getError.message}`, 'error');
+                    }
+                }
+                
+                // Show the complete query result
+                showResponse(queryResult);
+                
+            } catch (error) {
+                log(`Client flow test failed: ${error.message}`, 'error');
+                showResponse({ error: error.message });
+            }
+        }
+        
+        // Test server API format according to code and documentation
+        async function testServerApiFormat() {
+            try {
+                log('Testing API endpoints in expected server format...', 'info');
+                
+                // Get configuration
+                const apiUrl = document.getElementById('apiUrl').value;
+                const apiKey = document.getElementById('apiKey').value;
+                const collectionName = document.getElementById('collectionName').value;
+                
+                log(`Using API URL: ${apiUrl}, Collection: ${collectionName}`);
+                
+                // 1. Test health check endpoint
+                log('1. Testing /api/health-check endpoint');
+                try {
+                    const healthResult = await apiRequest('/api/health-check', 'GET');
+                    log('Health check successful', 'success');
+                } catch (healthError) {
+                    log(`Health check failed: ${healthError.message}`, 'error');
+                }
+                
+                // 2. Test API key validation
+                log('2. Testing API key validation');
+                try {
+                    const apiKeyValidation = await fetch(`${apiUrl}/api/validate-key`, {
+                        headers: {
+                            'X-Project-Key': apiKey
+                        }
+                    });
+                    
+                    if (apiKeyValidation.ok) {
+                        const validationResult = await apiKeyValidation.json();
+                        log(`API key validation: ${JSON.stringify(validationResult)}`, 'success');
+                    } else {
+                        log(`API key validation failed: ${apiKeyValidation.status}`, 'error');
+                    }
+                } catch (validationError) {
+                    log(`API key validation error: ${validationError.message}`, 'error');
+                }
+                
+                // 3. Test database initialization status
+                log('3. Testing database initialization status');
+                try {
+                    const initStatus = await apiRequest('/api/database/status', 'GET');
+                    log(`Database initialization status: ${JSON.stringify(initStatus)}`, 'success');
+                } catch (statusError) {
+                    log(`Database status check failed: ${statusError.message}`, 'error');
+                }
+                
+                // 4. Create a document with standard API endpoints
+                log('4. Creating document with standard API format');
+                const testDoc = {
+                    title: `API Format Test ${new Date().toISOString()}`,
+                    description: 'Testing server API format',
+                    isCompleted: false,
+                    priority: 'high',
+                    createdAt: new Date().toISOString()
+                };
+                
+                let documentId = null;
+                try {
+                    const createResult = await apiRequest(`/api/database/${collectionName}`, 'POST', testDoc);
+                    log(`Document creation result: ${JSON.stringify(createResult)}`, 'success');
+                    
+                    // Try to extract the ID based on multiple possible response formats
+                    if (createResult.id) {
+                        documentId = createResult.id;
+                    } else if (createResult.documentId) {
+                        documentId = createResult.documentId;
+                    } else if (createResult.data && createResult.data.id) {
+                        documentId = createResult.data.id;
+                    }
+                    
+                    if (documentId) {
+                        log(`Created document with ID: ${documentId}`, 'success');
+                    } else {
+                        log('Document was created but could not find ID in response', 'error');
+                    }
+                } catch (createError) {
+                    log(`Document creation failed: ${createError.message}`, 'error');
+                }
+                
+                // 5. Query all documents
+                log('5. Querying all documents');
+                try {
+                    const queryResult = await apiRequest(`/api/database/${collectionName}`, 'GET');
+                    
+                    if (queryResult.documents && Array.isArray(queryResult.documents)) {
+                        log(`Query returned ${queryResult.documents.length} documents`, 'success');
+                        showResponse(queryResult);
+                    } else if (Array.isArray(queryResult)) {
+                        log(`Query returned ${queryResult.length} documents (direct array)`, 'success');
+                        showResponse({documents: queryResult});
+                    } else {
+                        log('Query succeeded but returned unexpected format', 'error');
+                        showResponse(queryResult);
+                    }
+                } catch (queryError) {
+                    log(`Document query failed: ${queryError.message}`, 'error');
+                }
+                
+                // 6. Query with filter
+                log('6. Querying with filter');
+                try {
+                    const filterInput = document.getElementById('filter-input')?.value;
+                    let filterParam = '';
+                    
+                    if (filterInput) {
+                        try {
+                            const filters = JSON.parse(filterInput);
+                            filterParam = `?filter=${encodeURIComponent(JSON.stringify(filters))}`;
+                        } catch (e) {
+                            log(`Invalid filter JSON: ${e.message}`, 'error');
+                        }
+                    }
+                    
+                    const filterResult = await apiRequest(`/api/database/${collectionName}/query${filterParam}`, 'GET');
+                    
+                    if (filterResult.documents && Array.isArray(filterResult.documents)) {
+                        log(`Filtered query returned ${filterResult.documents.length} documents`, 'success');
+                    } else if (Array.isArray(filterResult)) {
+                        log(`Filtered query returned ${filterResult.length} documents (direct array)`, 'success');
+                    } else {
+                        log('Filtered query succeeded but returned unexpected format', 'error');
+                    }
+                    
+                    // Show the filtered results
+                    showResponse(filterResult);
+                } catch (filterError) {
+                    log(`Filtered query failed: ${filterError.message}`, 'error');
+                }
+                
+                // 7. Get document by ID if we have one
+                if (documentId) {
+                    log(`7. Getting document by ID: ${documentId}`);
+                    try {
+                        const getByIdResult = await apiRequest(`/api/database/${collectionName}/${documentId}`, 'GET');
+                        log(`Document by ID result: ${JSON.stringify(getByIdResult)}`, 'success');
+                    } catch (getByIdError) {
+                        log(`Get document by ID failed: ${getByIdError.message}`, 'error');
+                    }
+                }
+                
+                log('API format testing complete', 'success');
+                
+            } catch (error) {
+                log(`Server API format test failed: ${error.message}`, 'error');
+                showResponse({ error: error.message });
+            }
+        }
+        
+        // Initialize
+        log('Diagnostic tool initialized', 'info');
+    </script>
+</body>
+</html>

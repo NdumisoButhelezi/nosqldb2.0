@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth BaaS Database Client Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            padding-top: 20px;
+            padding-bottom: 40px;
+            background-color: #f8f9fa;
+        }
+        .card {
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            margin-bottom: 20px;
+        }
+        .hidden {
+            display: none;
+        }
+        #api-response, #document-editor {
+            font-family: monospace;
+        }
+        #data-table {
+            overflow-x: auto;
+        }
+        .img-thumbnail {
+            max-width: 100px;
+            max-height: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="text-center">Auth BaaS Database Client</h1>
+                <p class="text-center text-muted">Test your database service with this client</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <!-- Configuration Panel -->
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        API Configuration
+                    </div>
+                    <div class="card-body">
+                        <form id="config-form">
+                            <div class="mb-3">
+                                <label for="api-url" class="form-label">API Base URL</label>
+                                <input type="text" class="form-control" id="api-url" value="http://localhost:3000">
+                            </div>
+                            <div class="mb-3">
+                                <label for="api-key" class="form-label">Project API Key</label>
+                                <input type="text" class="form-control" id="api-key" value="868e5ef6-bcd5-477c-92ce-e9b75003b2c8">
+                            </div>
+                            <div class="mb-3">
+                                <label for="collection-name" class="form-label">Collection Name</label>
+                                <input type="text" class="form-control" id="collection-name" value="todos">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Configuration</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Authentication Panel -->
+                <div class="card mb-4">
+                    <div class="card-header">Authentication</div>
+                    <div class="card-body">
+                        <div id="auth-logged-out">
+                            <form id="login-form">
+                                <div class="mb-3">
+                                    <label for="username" class="form-label">Username</label>
+                                    <input type="text" class="form-control" id="username" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="password" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="password" required>
+                                </div>
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-success">Login</button>
+                                    <button type="button" id="register-btn" class="btn btn-outline-primary">Register</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div id="auth-logged-in" class="hidden">
+                            <p class="card-text">Logged in as <strong id="logged-username"></strong></p>
+                            <button type="button" id="logout-btn" class="btn btn-outline-danger">Logout</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- File Upload Panel -->
+                <div class="card">
+                    <div class="card-header">File Storage</div>
+                    <div class="card-body">
+                        <form id="upload-form">
+                            <div class="mb-3">
+                                <label for="file-collection" class="form-label">Storage Collection</label>
+                                <input type="text" class="form-control" id="file-collection" value="files">
+                            </div>
+                            <div class="mb-3">
+                                <label for="file-input" class="form-label">Select File</label>
+                                <input type="file" class="form-control" id="file-input">
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">Upload File</button>
+                                <button type="button" id="list-files-btn" class="btn btn-outline-secondary">List Files</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <!-- Database Operations -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                            <li class="nav-item">
+                                <button class="nav-link active" id="create-tab" data-bs-toggle="tab" data-bs-target="#create-panel" type="button">Create</button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="query-tab" data-bs-toggle="tab" data-bs-target="#query-panel" type="button">Query</button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="files-tab" data-bs-toggle="tab" data-bs-target="#files-panel" type="button">Files</button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body">
+                        <div class="tab-content">
+                            <!-- Create Document Tab -->
+                            <div class="tab-pane fade show active" id="create-panel" role="tabpanel">
+                                <h5 class="card-title">Create/Update Document</h5>
+                                <form id="document-form">
+                                    <div class="mb-3">
+                                        <label for="document-id" class="form-label">Document ID (leave blank for auto-generated)</label>
+                                        <input type="text" class="form-control" id="document-id" placeholder="Optional">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="document-editor" class="form-label">Document Data (JSON)</label>
+                                        <textarea class="form-control" id="document-editor" rows="8">{
+  "title": "Example Document",
+  "description": "This is a test document",
+  "isCompleted": false,
+  "priority": "medium",
+  "tags": ["example", "test"],
+  "createdAt": "2025-08-29T10:00:00.000Z"
+}</textarea>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn btn-success">Save Document</button>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <!-- Query Tab -->
+                            <div class="tab-pane fade" id="query-panel" role="tabpanel">
+                                <h5 class="card-title">Query Documents</h5>
+                                <form id="query-form" class="mb-3">
+                                    <div class="mb-3">
+                                        <label for="filter-input" class="form-label">Filter (JSON)</label>
+                                        <input type="text" class="form-control" id="filter-input" placeholder='{"isCompleted": false}'>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col">
+                                            <label for="order-by" class="form-label">Order By</label>
+                                            <input type="text" class="form-control" id="order-by" placeholder="createdAt:desc">
+                                        </div>
+                                        <div class="col">
+                                            <label for="limit" class="form-label">Limit</label>
+                                            <input type="number" class="form-control" id="limit" value="10">
+                                        </div>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn btn-primary">Query</button>
+                                    </div>
+                                </form>
+                                
+                                <div id="data-table" class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Data</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="results-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <!-- Files Tab -->
+                            <div class="tab-pane fade" id="files-panel" role="tabpanel">
+                                <h5 class="card-title">Files</h5>
+                                <div id="files-list" class="row g-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- API Response -->
+                <div class="card">
+                    <div class="card-header">API Response</div>
+                    <div class="card-body">
+                        <pre id="api-response" class="bg-light p-3 rounded">No API calls made yet</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registration Modal -->
+    <div class="modal fade" id="register-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Register New User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="register-form">
+                        <div class="mb-3">
+                            <label for="register-username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="register-username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="register-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="register-email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="register-password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="register-password" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="register-submit" class="btn btn-primary">Register</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Document Modal -->
+    <div class="modal fade" id="view-document-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Document Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <pre id="document-details" class="bg-light p-3 rounded"></pre>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" id="edit-document-btn" class="btn btn-primary">Edit</button>
+                    <button type="button" id="delete-document-btn" class="btn btn-danger">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../clients/authbaas-js.js"></script>
+    <script>
+        // Global variables
+        let client;
+        let registerModal;
+        let viewDocumentModal;
+        let currentDocumentId = null;
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            registerModal = new bootstrap.Modal(document.getElementById('register-modal'));
+            viewDocumentModal = new bootstrap.Modal(document.getElementById('view-document-modal'));
+            
+            // Initialize client with saved config
+            initClient();
+            
+            // Check if user is logged in
+            checkAuthStatus();
+        });
+
+        // Initialize client
+        function initClient() {
+            const savedConfig = localStorage.getItem('db_client_config');
+            
+            if (savedConfig) {
+                const config = JSON.parse(savedConfig);
+                document.getElementById('api-url').value = config.apiUrl;
+                document.getElementById('api-key').value = config.apiKey;
+                document.getElementById('collection-name').value = config.collectionName;
+            }
+            
+            const apiUrl = document.getElementById('api-url').value;
+            const apiKey = document.getElementById('api-key').value;
+            
+            client = new AuthBaaSClient(apiUrl, apiKey);
+            
+            // Restore token if exists
+            const token = localStorage.getItem('db_client_token');
+            if (token) {
+                client.setToken(token);
+            }
+        }
+
+        // Check auth status
+        async function checkAuthStatus() {
+            const token = localStorage.getItem('db_client_token');
+            
+            if (token) {
+                client.setToken(token);
+                try {
+                    const result = await client.verify();
+                    document.getElementById('logged-username').textContent = result.user.username;
+                    document.getElementById('auth-logged-out').classList.add('hidden');
+                    document.getElementById('auth-logged-in').classList.remove('hidden');
+                } catch (error) {
+                    // Token is invalid
+                    localStorage.removeItem('db_client_token');
+                    document.getElementById('auth-logged-out').classList.remove('hidden');
+                    document.getElementById('auth-logged-in').classList.add('hidden');
+                }
+            } else {
+                document.getElementById('auth-logged-out').classList.remove('hidden');
+                document.getElementById('auth-logged-in').classList.add('hidden');
+            }
+        }
+
+        // Save API configuration
+        document.getElementById('config-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const apiUrl = document.getElementById('api-url').value;
+            const apiKey = document.getElementById('api-key').value;
+            const collectionName = document.getElementById('collection-name').value;
+            
+            localStorage.setItem('db_client_config', JSON.stringify({
+                apiUrl,
+                apiKey,
+                collectionName
+            }));
+            
+            client = new AuthBaaSClient(apiUrl, apiKey);
+            
+            // Restore token if exists
+            const token = localStorage.getItem('db_client_token');
+            if (token) {
+                client.setToken(token);
+            }
+            
+            showApiResponse({ message: 'Configuration saved successfully!' });
+        });
+
+        // Login form
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const result = await client.login(username, password);
+                localStorage.setItem('db_client_token', result.token);
+                showApiResponse(result);
+                checkAuthStatus();
+            } catch (error) {
+                showApiResponse(error);
+            }
+        });
+
+        // Register button
+        document.getElementById('register-btn').addEventListener('click', () => {
+            registerModal.show();
+        });
+
+        // Register submit
+        document.getElementById('register-submit').addEventListener('click', async () => {
+            const username = document.getElementById('register-username').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            
+            try {
+                const result = await client.register(username, password, email);
+                localStorage.setItem('db_client_token', result.token);
+                showApiResponse(result);
+                registerModal.hide();
+                checkAuthStatus();
+            } catch (error) {
+                showApiResponse(error);
+            }
+        });
+
+        // Logout button
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('db_client_token');
+            client.setToken(null);
+            checkAuthStatus();
+            showApiResponse({ message: 'Logged out successfully!' });
+        });
+
+        // Document form
+        document.getElementById('document-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const documentId = document.getElementById('document-id').value;
+            const collectionName = document.getElementById('collection-name').value;
+            let documentData;
+            
+            try {
+                documentData = JSON.parse(document.getElementById('document-editor').value);
+            } catch (error) {
+                showApiResponse({ error: 'Invalid JSON: ' + error.message });
+                return;
+            }
+            
+            try {
+                let result;
+                
+                if (documentId) {
+                    result = await client.collection(collectionName).doc(documentId).set(documentData);
+                } else {
+                    result = await client.collection(collectionName).add(documentData);
+                }
+                
+                showApiResponse(result);
+                document.getElementById('document-id').value = result.documentId;
+                
+                // Switch to query tab and refresh data
+                document.getElementById('query-tab').click();
+                document.getElementById('query-form').dispatchEvent(new Event('submit'));
+                
+            } catch (error) {
+                showApiResponse(error);
+            }
+        });
+
+        // Query form
+        document.getElementById('query-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const collectionName = document.getElementById('collection-name').value;
+            const filterInput = document.getElementById('filter-input').value;
+            const orderBy = document.getElementById('order-by').value;
+            const limit = parseInt(document.getElementById('limit').value) || 10;
+            
+            let filters = null;
+            if (filterInput) {
+                try {
+                    filters = JSON.parse(filterInput);
+                } catch (error) {
+                    showApiResponse({ error: 'Invalid filter JSON: ' + error.message });
+                    return;
+                }
+            }
+            
+            try {
+                const result = await client.collection(collectionName).query(filters, orderBy, limit);
+                showApiResponse(result);
+                displayQueryResults(result.documents);
+            } catch (error) {
+                showApiResponse(error);
+                document.getElementById('results-body').innerHTML = '<tr><td colspan="3">Error: ' + error.message + '</td></tr>';
+            }
+        });
+
+        // Upload form
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('file-input');
+            const fileCollection = document.getElementById('file-collection').value;
+            
+            if (fileInput.files.length === 0) {
+                showApiResponse({ error: 'No file selected' });
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            
+            try {
+                const result = await client.storage(fileCollection).upload(file, file.name);
+                showApiResponse(result);
+                
+                // Switch to files tab and refresh
+                document.getElementById('files-tab').click();
+                document.getElementById('list-files-btn').click();
+                
+            } catch (error) {
+                showApiResponse(error);
+            }
+        });
+
+        // List files button
+        document.getElementById('list-files-btn').addEventListener('click', async () => {
+            const fileCollection = document.getElementById('file-collection').value;
+            
+            try {
+                // We don't have a direct API to list files, so we use the generic query endpoint
+                const response = await fetch(
+                    `${client.baseUrl}/db/storage/${fileCollection}?limit=100`,
+                    {
+                        headers: {
+                            'X-Project-Key': client.apiKey,
+                            'Authorization': client.token ? `Bearer ${client.token}` : ''
+                        }
+                    }
+                );
+                
+                const result = await response.json();
+                showApiResponse(result);
+                
+                if (result.files && Array.isArray(result.files)) {
+                    displayFiles(result.files, fileCollection);
+                } else {
+                    // If the API doesn't support listing files directly, show a message
+                    document.getElementById('files-list').innerHTML = 
+                        '<div class="col-12 alert alert-info">This API version does not support listing all files directly.</div>';
+                }
+                
+            } catch (error) {
+                showApiResponse(error);
+                document.getElementById('files-list').innerHTML = 
+                    '<div class="col-12 alert alert-danger">Error loading files: ' + error.message + '</div>';
+            }
+        });
+
+        // Display query results
+        function displayQueryResults(documents) {
+            const tbody = document.getElementById('results-body');
+            tbody.innerHTML = '';
+            
+            if (!documents || documents.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3">No documents found</td></tr>';
+                return;
+            }
+            
+            documents.forEach(doc => {
+                const tr = document.createElement('tr');
+                
+                // ID column
+                const tdId = document.createElement('td');
+                tdId.textContent = doc._meta.id;
+                tr.appendChild(tdId);
+                
+                // Data preview column
+                const tdData = document.createElement('td');
+                const dataPreview = JSON.stringify(doc)
+                    .replace(/"_meta":.*?},/, '')  // Remove metadata
+                    .substring(0, 100);  // Truncate
+                tdData.textContent = dataPreview + (dataPreview.length >= 100 ? '...' : '');
+                tr.appendChild(tdData);
+                
+                // Actions column
+                const tdActions = document.createElement('td');
+                const viewBtn = document.createElement('button');
+                viewBtn.className = 'btn btn-sm btn-outline-primary me-1';
+                viewBtn.textContent = 'View';
+                viewBtn.addEventListener('click', () => viewDocument(doc._meta.id));
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn btn-sm btn-outline-danger';
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.addEventListener('click', () => deleteDocument(doc._meta.id));
+                
+                tdActions.appendChild(viewBtn);
+                tdActions.appendChild(deleteBtn);
+                tr.appendChild(tdActions);
+                
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Display files
+        function displayFiles(files, collection) {
+            const filesList = document.getElementById('files-list');
+            filesList.innerHTML = '';
+            
+            if (!files || files.length === 0) {
+                filesList.innerHTML = '<div class="col-12 alert alert-info">No files found</div>';
+                return;
+            }
+            
+            files.forEach(file => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4';
+                
+                const card = document.createElement('div');
+                card.className = 'card h-100';
+                
+                // Card body
+                const cardBody = document.createElement('div');
+                cardBody.className = 'card-body';
+                
+                // File preview
+                if (file.contentType && file.contentType.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.className = 'card-img-top img-thumbnail mb-2';
+                    img.src = `data:${file.contentType};base64,${file.data}`;
+                    img.alt = file.filename;
+                    cardBody.appendChild(img);
+                } else {
+                    const icon = document.createElement('div');
+                    icon.className = 'text-center mb-2';
+                    icon.innerHTML = '<i class="bi bi-file-earmark fs-1"></i>';
+                    cardBody.appendChild(icon);
+                }
+                
+                // File info
+                const title = document.createElement('h5');
+                title.className = 'card-title';
+                title.textContent = file.filename;
+                cardBody.appendChild(title);
+                
+                const info = document.createElement('p');
+                info.className = 'card-text';
+                info.innerHTML = `
+                    <small class="text-muted">
+                        Type: ${file.contentType}<br>
+                        Size: ${formatBytes(file.size)}<br>
+                        ID: ${file.id}
+                    </small>
+                `;
+                cardBody.appendChild(info);
+                
+                // Card footer with actions
+                const cardFooter = document.createElement('div');
+                cardFooter.className = 'card-footer';
+                
+                const downloadBtn = document.createElement('button');
+                downloadBtn.className = 'btn btn-sm btn-outline-primary me-1';
+                downloadBtn.textContent = 'Download';
+                downloadBtn.addEventListener('click', () => {
+                    // Create a download link
+                    const link = document.createElement('a');
+                    link.href = `data:${file.contentType};base64,${file.data}`;
+                    link.download = file.filename;
+                    link.click();
+                });
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn btn-sm btn-outline-danger';
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.addEventListener('click', async () => {
+                    try {
+                        const result = await client.storage(collection).file(file.id).delete();
+                        showApiResponse(result);
+                        // Refresh file list
+                        document.getElementById('list-files-btn').click();
+                    } catch (error) {
+                        showApiResponse(error);
+                    }
+                });
+                
+                cardFooter.appendChild(downloadBtn);
+                cardFooter.appendChild(deleteBtn);
+                
+                card.appendChild(cardBody);
+                card.appendChild(cardFooter);
+                col.appendChild(card);
+                filesList.appendChild(col);
+            });
+        }
+
+        // View document
+        async function viewDocument(documentId) {
+            const collectionName = document.getElementById('collection-name').value;
+            
+            try {
+                const result = await client.collection(collectionName).doc(documentId).get();
+                showApiResponse(result);
+                
+                document.getElementById('document-details').textContent = JSON.stringify(result.document, null, 2);
+                currentDocumentId = documentId;
+                viewDocumentModal.show();
+                
+            } catch (error) {
+                showApiResponse(error);
+            }
+        }
+
+        // Edit document button
+        document.getElementById('edit-document-btn').addEventListener('click', () => {
+            if (!currentDocumentId) return;
+            
+            const documentDetails = document.getElementById('document-details').textContent;
+            document.getElementById('document-id').value = currentDocumentId;
+            document.getElementById('document-editor').value = documentDetails;
+            viewDocumentModal.hide();
+            document.getElementById('create-tab').click();
+        });
+
+        // Delete document button in modal
+        document.getElementById('delete-document-btn').addEventListener('click', async () => {
+            if (!currentDocumentId) return;
+            
+            try {
+                await deleteDocument(currentDocumentId);
+                viewDocumentModal.hide();
+            } catch (error) {
+                showApiResponse(error);
+            }
+        });
+
+        // Delete document
+        async function deleteDocument(documentId) {
+            if (!confirm(`Are you sure you want to delete document ${documentId}?`)) {
+                return;
+            }
+            
+            const collectionName = document.getElementById('collection-name').value;
+            
+            try {
+                const result = await client.collection(collectionName).doc(documentId).delete();
+                showApiResponse(result);
+                
+                // Refresh query results
+                document.getElementById('query-form').dispatchEvent(new Event('submit'));
+                
+            } catch (error) {
+                showApiResponse(error);
+            }
+        }
+
+        // Show API response
+        function showApiResponse(response) {
+            let text;
+            if (response instanceof Error) {
+                text = `Error: ${response.message}`;
+            } else {
+                text = JSON.stringify(response, null, 2);
+            }
+            document.getElementById('api-response').textContent = text;
+        }
+
+        // Format bytes
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+    </script>
+</body>
+</html>

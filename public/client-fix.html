@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL DB Client Connection Fix</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1, h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            border: 1px solid #ddd;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .steps {
+            background: #f9f9f9;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .step {
+            margin-bottom: 10px;
+            padding-left: 20px;
+        }
+        .step::before {
+            content: "→";
+            margin-left: -20px;
+            margin-right: 10px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>NoSQL DB Client Connection Fix</h1>
+    <p>This page helps diagnose and fix client connection issues with NoSQL DB 2.0.</p>
+    
+    <div class="steps">
+        <h2>Fix Steps:</h2>
+        <div class="step">We've identified an issue with how the client library is being loaded in the browser</div>
+        <div class="step">A fixed version of the client library has been created at <code>/js/nosql-db-client.fixed.js</code></div>
+        <div class="step">Click "Apply Fix" below to replace the original client library with the fixed version</div>
+        <div class="step">After applying the fix, test the connection with your client pages</div>
+    </div>
+    
+    <div>
+        <button id="apply-fix">Apply Fix</button>
+        <button id="test-fixed-client">Test Fixed Client</button>
+        <button id="reset-original">Restore Original</button>
+    </div>
+    
+    <h2>Client Library Status:</h2>
+    <pre id="client-status">Click "Test Fixed Client" to check the fixed client</pre>
+    
+    <h2>Implementation Details:</h2>
+    <p>The fix addresses the following issues:</p>
+    <ul>
+        <li>Improves the Universal Module Definition (UMD) pattern to properly expose the client in all contexts</li>
+        <li>Ensures <code>NoSQLClient</code> is directly available in the global scope</li>
+        <li>Adds debugging console output to confirm when the client library loads</li>
+        <li>Updates the module context detection to work better in different browser environments</li>
+        <li>Makes all related classes available in the exports object for better discoverability</li>
+    </ul>
+    
+    <h2>How to Use the Client:</h2>
+    <p>After applying the fix, the client library can be used in the following ways:</p>
+    
+    <pre>// Method 1: Using the global NoSQLClient directly
+const client = new NoSQLClient({
+    apiKey: "your-api-key",
+    apiUrl: "http://localhost:3000"
+});
+
+// Method 2: Using the NoSQLDB namespace
+const client = new NoSQLDB.NoSQLClient({
+    apiKey: "your-api-key",
+    apiUrl: "http://localhost:3000"
+});</pre>
+    
+    <script>
+        // Apply the fix
+        document.getElementById('apply-fix').addEventListener('click', async function() {
+            try {
+                const response = await fetch('/js/nosql-db-client.fixed.js');
+                const fixedCode = await response.text();
+                
+                // Create a "backup" of the original file if it doesn't exist
+                try {
+                    await fetch('/js/nosql-db-client.original.js');
+                } catch (err) {
+                    // Backup doesn't exist, create it
+                    const originalResponse = await fetch('/js/nosql-db-client.js');
+                    const originalCode = await originalResponse.text();
+                    
+                    await fetch('/api/save-file', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            path: '/js/nosql-db-client.original.js',
+                            content: originalCode
+                        })
+                    });
+                }
+                
+                // Save the fixed code to the main client file
+                const saveResponse = await fetch('/api/save-file', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        path: '/js/nosql-db-client.js',
+                        content: fixedCode
+                    })
+                });
+                
+                if (saveResponse.ok) {
+                    document.getElementById('client-status').innerHTML = 
+                        '<span class="success">✓ Fix applied successfully!</span><br>' +
+                        'The client library has been updated. Please reload any client pages to use the fixed version.';
+                } else {
+                    throw new Error('Failed to save the fixed client library');
+                }
+            } catch (err) {
+                document.getElementById('client-status').innerHTML = 
+                    `<span class="error">✗ Error applying fix: ${err.message}</span><br>` +
+                    `You can manually copy the content from <code>/js/nosql-db-client.fixed.js</code> ` +
+                    `to <code>/js/nosql-db-client.js</code>`;
+                    
+                // Alternative instructions for manual fix
+                document.getElementById('client-status').innerHTML += 
+                    `<br><br><strong>Manual Fix Instructions:</strong><br>` +
+                    `1. Download the fixed client from <a href="/js/nosql-db-client.fixed.js" download>here</a><br>` +
+                    `2. Rename it to "nosql-db-client.js" and replace the existing file in the "js" folder`;
+            }
+        });
+        
+        // Test the fixed client
+        document.getElementById('test-fixed-client').addEventListener('click', async function() {
+            try {
+                // Clear any previous script tags
+                document.querySelectorAll('script[data-test-client]').forEach(script => {
+                    script.remove();
+                });
+                
+                // Load the client library dynamically
+                const script = document.createElement('script');
+                script.src = '/js/nosql-db-client.js?' + new Date().getTime(); // Cache busting
+                script.dataset.testClient = 'true';
+                document.body.appendChild(script);
+                
+                // Wait for script to load
+                await new Promise((resolve, reject) => {
+                    script.onload = resolve;
+                    script.onerror = () => reject(new Error('Failed to load client script'));
+                    // Set a timeout in case the script hangs
+                    setTimeout(() => reject(new Error('Script load timeout')), 5000);
+                });
+                
+                // Check if the client is available after script load
+                setTimeout(() => {
+                    const status = document.getElementById('client-status');
+                    const results = [];
+                    
+                    // Check different ways the client might be available
+                    const checks = [
+                        { name: 'window.NoSQLDB', value: typeof window.NoSQLDB !== 'undefined' },
+                        { name: 'window.NoSQLClient', value: typeof window.NoSQLClient !== 'undefined' },
+                        { name: 'NoSQLDB', value: typeof NoSQLDB !== 'undefined' },
+                        { name: 'NoSQLClient', value: typeof NoSQLClient !== 'undefined' }
+                    ];
+                    
+                    let available = false;
+                    checks.forEach(check => {
+                        results.push(`${check.name}: ${check.value ? '✓ Available' : '✗ Not available'}`);
+                        if (check.value) available = true;
+                    });
+                    
+                    // Try to instantiate a client
+                    let clientTest = '✗ Could not create client instance';
+                    try {
+                        if (typeof NoSQLClient === 'function') {
+                            // Skip actual instantiation as we don't have an API key in this context
+                            clientTest = '✓ NoSQLClient constructor is available';
+                        }
+                    } catch (err) {
+                        clientTest = `✗ Error creating client: ${err.message}`;
+                    }
+                    
+                    status.innerHTML = available ? 
+                        `<span class="success">✓ Client library loaded successfully!</span><br>` :
+                        `<span class="error">✗ Client library not available</span><br>`;
+                        
+                    status.innerHTML += results.join('<br>') + '<br>' + clientTest;
+                    
+                    if (!available) {
+                        status.innerHTML += '<br><br>Please try applying the fix first.';
+                    } else {
+                        status.innerHTML += '<br><br>You can now use client pages like <a href="/client-test.html">client-test.html</a> or <a href="/db-client-standalone.html">db-client-standalone.html</a>';
+                    }
+                }, 500);
+            } catch (err) {
+                document.getElementById('client-status').innerHTML = 
+                    `<span class="error">✗ Error testing client: ${err.message}</span>`;
+            }
+        });
+        
+        // Restore original client
+        document.getElementById('reset-original').addEventListener('click', async function() {
+            try {
+                // Check if backup exists
+                try {
+                    const response = await fetch('/js/nosql-db-client.original.js');
+                    if (!response.ok) throw new Error('Original backup not found');
+                    
+                    const originalCode = await response.text();
+                    
+                    // Restore original
+                    const saveResponse = await fetch('/api/save-file', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            path: '/js/nosql-db-client.js',
+                            content: originalCode
+                        })
+                    });
+                    
+                    if (saveResponse.ok) {
+                        document.getElementById('client-status').innerHTML = 
+                            '<span class="success">✓ Original client restored!</span>';
+                    } else {
+                        throw new Error('Failed to restore original client');
+                    }
+                } catch (err) {
+                    document.getElementById('client-status').innerHTML = 
+                        `<span class="error">✗ ${err.message}</span>`;
+                }
+            } catch (err) {
+                document.getElementById('client-status').innerHTML = 
+                    `<span class="error">✗ Error: ${err.message}</span>`;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL DB Client Demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .panel {
+            flex: 1;
+            min-width: 400px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 8px;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button.secondary {
+            background-color: #95a5a6;
+        }
+        button.secondary:hover {
+            background-color: #7f8c8d;
+        }
+        button.danger {
+            background-color: #e74c3c;
+        }
+        button.danger:hover {
+            background-color: #c0392b;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            max-height: 300px;
+            border: 1px solid #ddd;
+            font-family: monospace;
+            margin: 0;
+        }
+        .alert {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #3498db;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .hidden {
+            display: none;
+        }
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .table th, .table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .table th {
+            background-color: #f8f9fa;
+        }
+        .tab-buttons {
+            display: flex;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab-button {
+            padding: 10px 15px;
+            background-color: transparent;
+            color: #333;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        .tab-button.active {
+            border-bottom: 2px solid #3498db;
+            color: #3498db;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        #loading {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            background-color: rgba(0,0,0,0.7);
+            color: white;
+            border-radius: 4px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="hidden">
+        <span class="spinner"></span> Loading...
+    </div>
+
+    <h1>NoSQL DB Client Demo</h1>
+    <p>A standalone client for interacting with NoSQL DB 2.0 API</p>
+    
+    <div class="tab-buttons">
+        <button class="tab-button active" onclick="showTab('setup-tab')">Setup</button>
+        <button class="tab-button" onclick="showTab('collections-tab')">Collections</button>
+        <button class="tab-button" onclick="showTab('documents-tab')">Documents</button>
+        <button class="tab-button" onclick="showTab('query-tab')">Query</button>
+    </div>
+    
+    <div id="setup-tab" class="tab-content active">
+        <div class="container">
+            <div class="panel">
+                <h2>Connection Setup</h2>
+                <form id="setup-form">
+                    <div class="form-group">
+                        <label for="api-key">API Key</label>
+                        <input type="text" id="api-key" placeholder="Your API Key" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="api-url">API URL</label>
+                        <input type="text" id="api-url" value="http://localhost:3000" required>
+                    </div>
+                    <button type="submit">Connect</button>
+                    <button type="button" onclick="checkStatus()" class="secondary">Check Status</button>
+                </form>
+                <div id="setup-result" class="hidden"></div>
+            </div>
+
+            <div class="panel">
+                <h2>Connection Status</h2>
+                <pre id="status-result">Not connected</pre>
+            </div>
+        </div>
+    </div>
+    
+    <div id="collections-tab" class="tab-content">
+        <div class="container">
+            <div class="panel">
+                <h2>Collection Management</h2>
+                <div class="form-group">
+                    <label for="collection-name">Collection Name</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="collection-name" placeholder="Enter collection name">
+                        <button onclick="setActiveCollection()">Set Active</button>
+                    </div>
+                </div>
+                <p>Current collection: <strong id="current-collection">None</strong></p>
+                <button onclick="listCollections()">List All Collections</button>
+            </div>
+
+            <div class="panel">
+                <h2>Collections</h2>
+                <div id="collections-list">
+                    <p>No collections loaded</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="documents-tab" class="tab-content">
+        <div class="container">
+            <div class="panel">
+                <h2>Document Operations</h2>
+                <div class="alert alert-danger hidden" id="doc-alert">
+                    Please set a collection first in the Collections tab
+                </div>
+                <div id="document-actions">
+                    <div class="form-group">
+                        <label for="document-id">Document ID (for get/update/delete)</label>
+                        <input type="text" id="document-id" placeholder="Leave empty for create">
+                    </div>
+                    <div class="form-group">
+                        <label for="document-content">Document Content (JSON)</label>
+                        <textarea id="document-content" rows="8" placeholder='{
+    "name": "Example Document",
+    "value": 42,
+    "isActive": true
+}'></textarea>
+                    </div>
+                    <div>
+                        <button onclick="createDocument()">Create</button>
+                        <button onclick="getDocument()" class="secondary">Get</button>
+                        <button onclick="updateDocument()">Update</button>
+                        <button onclick="deleteDocument()" class="danger">Delete</button>
+                        <button onclick="getAllDocuments()" class="secondary">Get All</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Result</h2>
+                <pre id="document-result">Operation results will appear here</pre>
+            </div>
+        </div>
+    </div>
+    
+    <div id="query-tab" class="tab-content">
+        <div class="container">
+            <div class="panel">
+                <h2>Query Documents</h2>
+                <div class="alert alert-danger hidden" id="query-alert">
+                    Please set a collection first in the Collections tab
+                </div>
+                <div id="query-actions">
+                    <div class="form-group">
+                        <label for="query-filter">Filter (JSON)</label>
+                        <textarea id="query-filter" rows="4" placeholder='{
+    "isActive": true,
+    "count": { "$gt": 10 }
+}'></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="query-order">Order By</label>
+                        <input type="text" id="query-order" placeholder="e.g. createdAt:desc">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="query-limit">Limit</label>
+                            <input type="number" id="query-limit" placeholder="Number of results">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="query-offset">Offset</label>
+                            <input type="number" id="query-offset" placeholder="Skip results">
+                        </div>
+                    </div>
+                    <button onclick="queryDocuments()">Run Query</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Query Results</h2>
+                <pre id="query-result">Query results will appear here</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load our NoSQL DB Client library -->
+    <script src="/js/nosql-db-client.js"></script>
+    
+    <script>
+        // Global client instance
+        let client = null;
+        let activeCollection = null;
+        
+        // Show/hide loading indicator
+        function showLoading(show = true) {
+            document.getElementById('loading').classList.toggle('hidden', !show);
+        }
+        
+        // Display success or error message
+        function showAlert(elementId, message, isError = false) {
+            const alert = document.getElementById(elementId);
+            alert.textContent = message;
+            alert.classList.remove('hidden', 'alert-success', 'alert-danger');
+            alert.classList.add(isError ? 'alert-danger' : 'alert-success');
+            
+            // Hide after 5 seconds
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 5000);
+        }
+        
+        // Format JSON nicely
+        function formatJSON(data) {
+            try {
+                return JSON.stringify(data, null, 2);
+            } catch (err) {
+                return String(data);
+            }
+        }
+        
+        // Switch between tabs
+        function showTab(tabId) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Deactivate all tab buttons
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabId).classList.add('active');
+            
+            // Activate the clicked tab button
+            event.target.classList.add('active');
+            
+            // Additional tab-specific logic
+            if (tabId === 'documents-tab' || tabId === 'query-tab') {
+                const alert = document.getElementById(tabId === 'documents-tab' ? 'doc-alert' : 'query-alert');
+                const actions = document.getElementById(tabId === 'documents-tab' ? 'document-actions' : 'query-actions');
+                
+                if (!activeCollection) {
+                    alert.classList.remove('hidden');
+                    actions.style.opacity = '0.5';
+                } else {
+                    alert.classList.add('hidden');
+                    actions.style.opacity = '1';
+                }
+            }
+        }
+        
+        // Setup connection to the API
+        document.getElementById('setup-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const apiKey = document.getElementById('api-key').value.trim();
+            const apiUrl = document.getElementById('api-url').value.trim();
+            
+            if (!apiKey) {
+                showAlert('setup-result', 'API Key is required', true);
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                // Initialize client
+                // Check for different ways the client might be exposed
+                try {
+                    if (typeof window.NoSQLDB !== 'undefined') {
+                        window.client = new window.NoSQLDB.NoSQLClient({
+                            apiKey,
+                            apiUrl
+                        });
+                    } else if (typeof NoSQLClient !== 'undefined') {
+                        window.client = new NoSQLClient({
+                            apiKey,
+                            apiUrl
+                        });
+                    } else {
+                        throw new Error('NoSQL DB client library not found');
+                    }
+                    
+                    // Check connection
+                    const status = await window.client.status();
+                    document.getElementById('status-result').textContent = formatJSON(status);
+                } catch (err) {
+                    document.getElementById('status-result').textContent = `Error: ${err.message}`;
+                    throw err;
+                }
+                
+                // Store in session storage for persistence
+                sessionStorage.setItem('nosqldb_apiKey', apiKey);
+                sessionStorage.setItem('nosqldb_apiUrl', apiUrl);
+                
+                client = window.client;
+                
+                showAlert('setup-result', 'Connected successfully!');
+                document.getElementById('setup-result').classList.remove('hidden');
+            } catch (err) {
+                document.getElementById('status-result').textContent = `Error: ${err.message}`;
+                showAlert('setup-result', `Connection failed: ${err.message}`, true);
+                document.getElementById('setup-result').classList.remove('hidden');
+            } finally {
+                showLoading(false);
+            }
+        });
+        
+        // Check server status
+        async function checkStatus() {
+            try {
+                const apiKey = document.getElementById('api-key').value.trim();
+                const apiUrl = document.getElementById('api-url').value.trim();
+                
+                if (!apiKey) {
+                    document.getElementById('status-result').textContent = 'Error: API Key is required';
+                    return;
+                }
+                
+                showLoading(true);
+                
+                // Initialize temporary client for status check
+                const tempClient = new window.NoSQLDB.NoSQLClient({
+                    apiKey,
+                    apiUrl
+                });
+                
+                const status = await tempClient.status();
+                document.getElementById('status-result').textContent = formatJSON(status);
+            } catch (err) {
+                document.getElementById('status-result').textContent = `Error: ${err.message}`;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Collection management
+        function setActiveCollection() {
+            const collectionName = document.getElementById('collection-name').value.trim();
+            
+            if (!client) {
+                alert('Please connect to the database first');
+                return;
+            }
+            
+            if (!collectionName) {
+                alert('Please enter a collection name');
+                return;
+            }
+            
+            activeCollection = client.collection(collectionName);
+            document.getElementById('current-collection').textContent = collectionName;
+            
+            // Also update alerts in other tabs
+            document.getElementById('doc-alert').classList.add('hidden');
+            document.getElementById('query-alert').classList.add('hidden');
+            document.getElementById('document-actions').style.opacity = '1';
+            document.getElementById('query-actions').style.opacity = '1';
+        }
+        
+        // This is a mock function as the API doesn't have a specific "list collections" endpoint
+        // In a real implementation, you might query metadata or get this from the server
+        async function listCollections() {
+            if (!client) {
+                alert('Please connect to the database first');
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                // We'll use a test/status endpoint to see if we can extract collection info
+                const status = await client.status();
+                let collections = [];
+                
+                // This is highly dependent on how the API reports status
+                // We're making assumptions about the response format
+                if (status && status.collections) {
+                    collections = status.collections;
+                } else {
+                    // Fallback: Let's see if there's any collection info in the status
+                    const statusStr = JSON.stringify(status);
+                    document.getElementById('collections-list').innerHTML = 
+                        `<p>Collections not directly reported in status.</p>
+                         <p>You can create documents in any collection by setting the collection name.</p>
+                         <pre>${formatJSON(status)}</pre>`;
+                    showLoading(false);
+                    return;
+                }
+                
+                if (collections.length === 0) {
+                    document.getElementById('collections-list').innerHTML = 
+                        '<p>No collections found. You can create documents in a new collection.</p>';
+                    return;
+                }
+                
+                // Display the collections
+                let html = '<ul>';
+                collections.forEach(collection => {
+                    html += `<li>
+                        <strong>${collection.name}</strong> 
+                        <button onclick="selectCollection('${collection.name}')" class="secondary">Select</button>
+                    </li>`;
+                });
+                html += '</ul>';
+                
+                document.getElementById('collections-list').innerHTML = html;
+            } catch (err) {
+                document.getElementById('collections-list').innerHTML = 
+                    `<p>Error listing collections: ${err.message}</p>`;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        function selectCollection(name) {
+            document.getElementById('collection-name').value = name;
+            setActiveCollection();
+        }
+        
+        // Document operations
+        async function createDocument() {
+            if (!checkCollectionSelected()) return;
+            
+            try {
+                showLoading(true);
+                
+                // Get document content from textarea
+                const contentStr = document.getElementById('document-content').value.trim();
+                if (!contentStr) {
+                    showAlert('document-result', 'Document content is required', true);
+                    return;
+                }
+                
+                // Parse the JSON
+                let content;
+                try {
+                    content = JSON.parse(contentStr);
+                } catch (err) {
+                    document.getElementById('document-result').textContent = `Invalid JSON: ${err.message}`;
+                    return;
+                }
+                
+                // Create the document
+                const result = await activeCollection.create(content);
+                document.getElementById('document-result').textContent = formatJSON(result);
+                
+                // Update document ID field with the new ID
+                if (result && result.id) {
+                    document.getElementById('document-id').value = result.id;
+                }
+            } catch (err) {
+                document.getElementById('document-result').textContent = `Error: ${err.message}`;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function getDocument() {
+            if (!checkCollectionSelected()) return;
+            
+            const id = document.getElementById('document-id').value.trim();
+            if (!id) {
+                document.getElementById('document-result').textContent = 'Document ID is required for this operation';
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                const result = await activeCollection.get(id);
+                document.getElementById('document-result').textContent = formatJSON(result);
+                
+                // Update the content textarea with the fetched document
+                if (result) {
+                    document.getElementById('document-content').value = formatJSON(result);
+                }
+            } catch (err) {
+                document.getElementById('document-result').textContent = `Error: ${err.message}`;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function updateDocument() {
+            if (!checkCollectionSelected()) return;
+            
+            const id = document.getElementById('document-id').value.trim();
+            if (!id) {
+                document.getElementById('document-result').textContent = 'Document ID is required for update';
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                // Get document content from textarea
+                const contentStr = document.getElementById('document-content').value.trim();
+                if (!contentStr) {
+                    document.getElementById('document-result').textContent = 'Document content is required';
+                    return;
+                }
+                
+                // Parse the JSON
+                let content;
+                try {
+                    content = JSON.parse(contentStr);
+                } catch (err) {
+                    document.getElementById('document-result').textContent = `Invalid JSON: ${err.message}`;
+                    return;
+                }
+                
+                // Update the document
+                const result = await activeCollection.patch(id, content);
+                document.getElementById('document-result').textContent = formatJSON(result);
+            } catch (err) {
+                document.getElementById('document-result').textContent = `Error: ${err.message}`;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function deleteDocument() {
+            if (!checkCollectionSelected()) return;
+            
+            const id = document.getElementById('document-id').value.trim();
+            if (!id) {
+                document.getElementById('document-result').textContent = 'Document ID is required for deletion';
+                return;
+            }
+            
+            if (!confirm(`Are you sure you want to delete document with ID: ${id}?`)) {
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                const result = await activeCollection.delete(id);
+                document.getElementById('document-result').textContent = formatJSON(result);
+                
+                // Clear the document ID and content after successful deletion
+                if (result && result.deleted) {
+                    document.getElementById('document-id').value = '';
+                    document.getElementById('document-content').value = '';
+                }
+            } catch (err) {
+                document.getElementById('document-result').textContent = `Error: ${err.message}`;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function getAllDocuments() {
+            if (!checkCollectionSelected()) return;
+            
+            try {
+                showLoading(true);
+                
+                const result = await activeCollection.getAll();
+                document.getElementById('document-result').textContent = formatJSON(result);
+            } catch (err) {
+                document.getElementById('document-result').textContent = `Error: ${err.message}`;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Query documents
+        async function queryDocuments() {
+            if (!checkCollectionSelected()) return;
+            
+            try {
+                showLoading(true);
+                
+                // Build query options
+                const options = {};
+                
+                // Parse filter
+                const filterStr = document.getElementById('query-filter').value.trim();
+                if (filterStr) {
+                    try {
+                        options.filter = JSON.parse(filterStr);
+                    } catch (err) {
+                        document.getElementById('query-result').textContent = `Invalid JSON filter: ${err.message}`;
+                        return;
+                    }
+                }
+                
+                // Get other options
+                const orderBy = document.getElementById('query-order').value.trim();
+                if (orderBy) {
+                    options.orderBy = orderBy;
+                }
+                
+                const limit = document.getElementById('query-limit').value.trim();
+                if (limit) {
+                    options.limit = parseInt(limit, 10);
+                }
+                
+                const offset = document.getElementById('query-offset').value.trim();
+                if (offset) {
+                    options.offset = parseInt(offset, 10);
+                }
+                
+                // Execute the query
+                const result = await activeCollection.query(options);
+                document.getElementById('query-result').textContent = formatJSON(result);
+            } catch (err) {
+                document.getElementById('query-result').textContent = `Error: ${err.message}`;
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Helper function to check if a collection is selected
+        function checkCollectionSelected() {
+            if (!client) {
+                alert('Please connect to the database first');
+                return false;
+            }
+            
+            if (!activeCollection) {
+                alert('Please select a collection first');
+                return false;
+            }
+            
+            return true;
+        }
+        
+        // Load saved connection settings from session storage
+        window.addEventListener('load', () => {
+            const savedApiKey = sessionStorage.getItem('nosqldb_apiKey');
+            const savedApiUrl = sessionStorage.getItem('nosqldb_apiUrl');
+            
+            if (savedApiKey) {
+                document.getElementById('api-key').value = savedApiKey;
+            }
+            
+            if (savedApiUrl) {
+                document.getElementById('api-url').value = savedApiUrl;
+            }
+            
+            // Auto-connect if we have saved credentials
+            if (savedApiKey && savedApiUrl) {
+                document.getElementById('setup-form').dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>

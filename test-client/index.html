@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth BaaS Client Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            padding-top: 20px;
+            background-color: #f8f9fa;
+        }
+        .card {
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            margin-bottom: 20px;
+        }
+        .hidden {
+            display: none;
+        }
+        #user-token {
+            word-break: break-all;
+            font-family: monospace;
+        }
+        .nav-pills .nav-link.active {
+            background-color: #0d6efd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="text-center">SiyaWay - Auth BaaS Test Client</h1>
+                <p class="text-center text-muted">Testing your authentication service</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8 offset-md-2">
+                <!-- Configuration Panel -->
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        API Configuration
+                    </div>
+                    <div class="card-body">
+                        <form id="config-form">
+                            <div class="mb-3">
+                                <label for="api-url" class="form-label">API Base URL</label>
+                                <input type="text" class="form-control" id="api-url" value="http://localhost:3000">
+                                <div class="form-text">Your Auth BaaS server URL (local or Netlify)</div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="api-key" class="form-label">Project API Key</label>
+                                <input type="text" class="form-control" id="api-key" value="868e5ef6-bcd5-477c-92ce-e9b75003b2c8">
+                                <div class="form-text">Your project API key from the dashboard</div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Configuration</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Main Tabs -->
+                <ul class="nav nav-pills mb-3" id="main-tabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-panel" type="button">Register</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-panel" type="button">Login</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile-panel" type="button">User Profile</button>
+                    </li>
+                </ul>
+
+                <!-- Tab Content -->
+                <div class="tab-content">
+                    <!-- Register Panel -->
+                    <div class="tab-pane fade show active" id="register-panel" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header">Register New User</div>
+                            <div class="card-body">
+                                <div class="alert alert-success hidden" id="register-success"></div>
+                                <div class="alert alert-danger hidden" id="register-error"></div>
+                                <form id="register-form">
+                                    <div class="mb-3">
+                                        <label for="register-username" class="form-label">Username</label>
+                                        <input type="text" class="form-control" id="register-username" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="register-email" class="form-label">Email</label>
+                                        <input type="email" class="form-control" id="register-email">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="register-password" class="form-label">Password</label>
+                                        <input type="password" class="form-control" id="register-password" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Additional Data (optional)</label>
+                                        <div class="row">
+                                            <div class="col">
+                                                <input type="text" class="form-control" id="register-firstname" placeholder="First Name">
+                                            </div>
+                                            <div class="col">
+                                                <input type="text" class="form-control" id="register-lastname" placeholder="Last Name">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-success">Register User</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Login Panel -->
+                    <div class="tab-pane fade" id="login-panel" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header">Login User</div>
+                            <div class="card-body">
+                                <div class="alert alert-success hidden" id="login-success"></div>
+                                <div class="alert alert-danger hidden" id="login-error"></div>
+                                <form id="login-form">
+                                    <div class="mb-3">
+                                        <label for="login-username" class="form-label">Username</label>
+                                        <input type="text" class="form-control" id="login-username" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="login-password" class="form-label">Password</label>
+                                        <input type="password" class="form-control" id="login-password" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Login</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile Panel -->
+                    <div class="tab-pane fade" id="profile-panel" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header">User Profile</div>
+                            <div class="card-body">
+                                <div class="alert alert-danger hidden" id="profile-error"></div>
+                                <div id="profile-logged-out">
+                                    <div class="alert alert-warning">You are not logged in. Please login first.</div>
+                                </div>
+                                <div id="profile-logged-in" class="hidden">
+                                    <h5 class="card-title">Welcome, <span id="profile-username">User</span>!</h5>
+                                    <p class="card-text">Your profile information:</p>
+                                    <div class="mb-3">
+                                        <label class="fw-bold">User ID:</label>
+                                        <p id="profile-userid"></p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="fw-bold">Email:</label>
+                                        <p id="profile-email"></p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="fw-bold">JWT Token:</label>
+                                        <div class="border rounded p-2 bg-light">
+                                            <pre id="user-token" class="mb-0"></pre>
+                                        </div>
+                                    </div>
+                                    <button type="button" id="refresh-token-btn" class="btn btn-outline-primary">Refresh Token</button>
+                                    <button type="button" id="logout-btn" class="btn btn-outline-danger">Logout</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Response Panel -->
+                <div class="card mt-4">
+                    <div class="card-header">API Response</div>
+                    <div class="card-body">
+                        <pre id="api-response" class="bg-light p-3 rounded">No API calls made yet</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let apiUrl = 'http://localhost:3000';
+        let apiKey = '868e5ef6-bcd5-477c-92ce-e9b75003b2c8';
+        let userToken = null;
+
+        // Initialize from localStorage if available
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load saved configuration
+            const savedConfig = localStorage.getItem('auth_baas_config');
+            if (savedConfig) {
+                const config = JSON.parse(savedConfig);
+                apiUrl = config.apiUrl;
+                apiKey = config.apiKey;
+                document.getElementById('api-url').value = apiUrl;
+                document.getElementById('api-key').value = apiKey;
+            }
+
+            // Load saved token
+            userToken = localStorage.getItem('auth_baas_token');
+            if (userToken) {
+                updateUIForLoggedInUser();
+                fetchUserProfile();
+            } else {
+                updateUIForLoggedOutUser();
+            }
+        });
+
+        // Helper function to make API requests
+        async function apiRequest(endpoint, method = 'GET', body = null) {
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-Project-Key': apiKey
+            };
+
+            if (userToken) {
+                headers['Authorization'] = `Bearer ${userToken}`;
+            }
+
+            const options = {
+                method,
+                headers
+            };
+
+            if (body) {
+                options.body = JSON.stringify(body);
+            }
+
+            try {
+                const response = await fetch(`${apiUrl}${endpoint}`, options);
+                const data = await response.json();
+
+                // Show API response in panel
+                document.getElementById('api-response').textContent = JSON.stringify(data, null, 2);
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'API request failed');
+                }
+
+                return data;
+            } catch (error) {
+                document.getElementById('api-response').textContent = error.toString();
+                throw error;
+            }
+        }
+
+        // Save configuration
+        document.getElementById('config-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            apiUrl = document.getElementById('api-url').value.trim();
+            apiKey = document.getElementById('api-key').value.trim();
+
+            localStorage.setItem('auth_baas_config', JSON.stringify({ apiUrl, apiKey }));
+
+            const successAlert = document.createElement('div');
+            successAlert.className = 'alert alert-success mt-3';
+            successAlert.textContent = 'Configuration saved!';
+            e.target.appendChild(successAlert);
+
+            setTimeout(() => {
+                successAlert.remove();
+            }, 3000);
+        });
+
+        // Register a new user
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('register-username').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const firstName = document.getElementById('register-firstname').value;
+            const lastName = document.getElementById('register-lastname').value;
+            
+            const userData = {};
+            if (firstName) userData.firstName = firstName;
+            if (lastName) userData.lastName = lastName;
+
+            const registerSuccess = document.getElementById('register-success');
+            const registerError = document.getElementById('register-error');
+            
+            registerSuccess.classList.add('hidden');
+            registerError.classList.add('hidden');
+            
+            try {
+                const data = await apiRequest('/auth/register', 'POST', {
+                    username,
+                    password,
+                    email,
+                    userData
+                });
+                
+                registerSuccess.textContent = 'User registered successfully! You can now login.';
+                registerSuccess.classList.remove('hidden');
+                e.target.reset();
+                
+                // Switch to login tab
+                setTimeout(() => {
+                    document.getElementById('login-tab').click();
+                    document.getElementById('login-username').value = username;
+                }, 1500);
+                
+            } catch (error) {
+                registerError.textContent = error.message;
+                registerError.classList.remove('hidden');
+            }
+        });
+
+        // Login user
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            
+            const loginSuccess = document.getElementById('login-success');
+            const loginError = document.getElementById('login-error');
+            
+            loginSuccess.classList.add('hidden');
+            loginError.classList.add('hidden');
+            
+            try {
+                const data = await apiRequest('/auth/login', 'POST', {
+                    username,
+                    password
+                });
+                
+                userToken = data.token;
+                localStorage.setItem('auth_baas_token', userToken);
+                
+                loginSuccess.textContent = 'Login successful!';
+                loginSuccess.classList.remove('hidden');
+                
+                updateUIForLoggedInUser();
+                fetchUserProfile();
+                
+                // Switch to profile tab
+                setTimeout(() => {
+                    document.getElementById('profile-tab').click();
+                }, 1500);
+                
+            } catch (error) {
+                loginError.textContent = error.message;
+                loginError.classList.remove('hidden');
+            }
+        });
+
+        // Refresh token
+        document.getElementById('refresh-token-btn').addEventListener('click', async () => {
+            if (!userToken) return;
+            
+            try {
+                const data = await apiRequest('/auth/refresh', 'POST');
+                userToken = data.token;
+                localStorage.setItem('auth_baas_token', userToken);
+                
+                document.getElementById('user-token').textContent = userToken;
+                
+                const successAlert = document.createElement('div');
+                successAlert.className = 'alert alert-success mt-3';
+                successAlert.textContent = 'Token refreshed successfully!';
+                document.getElementById('profile-logged-in').appendChild(successAlert);
+                
+                setTimeout(() => {
+                    successAlert.remove();
+                }, 3000);
+                
+            } catch (error) {
+                const profileError = document.getElementById('profile-error');
+                profileError.textContent = error.message;
+                profileError.classList.remove('hidden');
+            }
+        });
+
+        // Logout
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            userToken = null;
+            localStorage.removeItem('auth_baas_token');
+            updateUIForLoggedOutUser();
+        });
+
+        // Fetch user profile
+        async function fetchUserProfile() {
+            if (!userToken) return;
+            
+            const profileError = document.getElementById('profile-error');
+            profileError.classList.add('hidden');
+            
+            try {
+                // Get user info from token verification (now includes email)
+                const verifyData = await apiRequest('/auth/verify', 'GET');
+                
+                document.getElementById('profile-username').textContent = verifyData.user.username;
+                document.getElementById('profile-userid').textContent = verifyData.user.userId;
+                document.getElementById('profile-email').textContent = verifyData.user.email || 'Not provided';
+                
+                document.getElementById('user-token').textContent = userToken;
+                
+            } catch (error) {
+                // If verification fails, token is invalid
+                if (error.message.includes('invalid') || error.message.includes('expired')) {
+                    userToken = null;
+                    localStorage.removeItem('auth_baas_token');
+                    updateUIForLoggedOutUser();
+                }
+                
+                profileError.textContent = error.message;
+                profileError.classList.remove('hidden');
+            }
+        }
+
+        // Update UI based on login state
+        function updateUIForLoggedInUser() {
+            document.getElementById('profile-logged-out').classList.add('hidden');
+            document.getElementById('profile-logged-in').classList.remove('hidden');
+        }
+
+        function updateUIForLoggedOutUser() {
+            document.getElementById('profile-logged-out').classList.remove('hidden');
+            document.getElementById('profile-logged-in').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

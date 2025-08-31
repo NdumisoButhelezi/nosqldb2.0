@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL DB Client Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        pre {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 8px;
+            margin-bottom: 5px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .test-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        h3 {
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>NoSQL DB Client Test</h1>
+    <p>This page tests the NoSQL DB JavaScript client library</p>
+
+    <div class="test-group">
+        <h3>Configuration</h3>
+        <p>API Key: <input type="text" id="api-key" value="868e5ef6-bcd5-477c-92ce-e9b75003b2c8"></p>
+        <p>API URL: <input type="text" id="api-url" value="http://localhost:3000"></p>
+        <button id="connect-btn">Connect</button>
+    </div>
+
+    <div class="test-group">
+        <h3>Basic Operations</h3>
+        <button id="test-status">Test Status</button>
+        <button id="test-create">Create Document</button>
+        <button id="test-get">Get Document</button>
+        <button id="test-update">Update Document</button>
+        <button id="test-delete">Delete Document</button>
+        <button id="test-query">Query Documents</button>
+    </div>
+
+    <h3>Result:</h3>
+    <pre id="result">Results will appear here...</pre>
+
+    <!-- Include the NoSQL DB client library -->
+    <script src="/js/nosql-db-client.js"></script>
+
+    <script>
+        // Global variables
+        let client = null;
+        let testDocumentId = null;
+        const collectionName = 'test_client_collection';
+        
+        // Show result in the pre element
+        function showResult(data) {
+            const resultElement = document.getElementById('result');
+            
+            if (typeof data === 'object') {
+                resultElement.textContent = JSON.stringify(data, null, 2);
+            } else {
+                resultElement.textContent = data;
+            }
+        }
+        
+        // Connect to the database
+        document.getElementById('connect-btn').addEventListener('click', () => {
+            try {
+                const apiKey = document.getElementById('api-key').value.trim();
+                const apiUrl = document.getElementById('api-url').value.trim();
+                
+                if (!apiKey) {
+                    showResult('Error: API Key is required');
+                    return;
+                }
+                
+                // Initialize the client
+                // Check if NoSQLDB global object is available
+                if (typeof NoSQLDB === 'undefined') {
+                    // Try to access it directly if module exports differently
+                    if (typeof window.NoSQLClient !== 'undefined') {
+                        client = new NoSQLClient({
+                            apiKey: apiKey,
+                            apiUrl: apiUrl
+                        });
+                    } else {
+                        throw new Error('NoSQL DB client library not loaded properly');
+                    }
+                } else {
+                    client = new NoSQLDB.NoSQLClient({
+                        apiKey: apiKey,
+                        apiUrl: apiUrl
+                    });
+                }
+                
+                showResult('Client initialized successfully. Try the other operations.');
+            } catch (error) {
+                showResult(`Error initializing client: ${error.message}`);
+            }
+        });
+        
+        // Test status
+        document.getElementById('test-status').addEventListener('click', async () => {
+            if (!client) {
+                showResult('Please connect to the database first');
+                return;
+            }
+            
+            try {
+                const status = await client.status();
+                showResult(status);
+            } catch (error) {
+                showResult(`Error checking status: ${error.message}`);
+            }
+        });
+        
+        // Create a document
+        document.getElementById('test-create').addEventListener('click', async () => {
+            if (!client) {
+                showResult('Please connect to the database first');
+                return;
+            }
+            
+            try {
+                const collection = client.collection(collectionName);
+                
+                const document = {
+                    title: 'Test Document',
+                    description: 'Created from standalone test page',
+                    isActive: true,
+                    count: Math.floor(Math.random() * 100),
+                    createdAt: new Date().toISOString()
+                };
+                
+                const result = await collection.create(document);
+                testDocumentId = result.id;
+                
+                showResult({
+                    message: 'Document created successfully',
+                    documentId: testDocumentId,
+                    document: result
+                });
+            } catch (error) {
+                showResult(`Error creating document: ${error.message}`);
+            }
+        });
+        
+        // Get a document
+        document.getElementById('test-get').addEventListener('click', async () => {
+            if (!client) {
+                showResult('Please connect to the database first');
+                return;
+            }
+            
+            if (!testDocumentId) {
+                showResult('No document ID available. Create a document first.');
+                return;
+            }
+            
+            try {
+                const collection = client.collection(collectionName);
+                const document = await collection.get(testDocumentId);
+                
+                if (document) {
+                    showResult({
+                        message: 'Document retrieved successfully',
+                        document
+                    });
+                } else {
+                    showResult('Document not found');
+                }
+            } catch (error) {
+                showResult(`Error getting document: ${error.message}`);
+            }
+        });
+        
+        // Update a document
+        document.getElementById('test-update').addEventListener('click', async () => {
+            if (!client) {
+                showResult('Please connect to the database first');
+                return;
+            }
+            
+            if (!testDocumentId) {
+                showResult('No document ID available. Create a document first.');
+                return;
+            }
+            
+            try {
+                const collection = client.collection(collectionName);
+                
+                const updates = {
+                    isActive: false,
+                    updatedAt: new Date().toISOString(),
+                    count: Math.floor(Math.random() * 100)
+                };
+                
+                const updatedDoc = await collection.patch(testDocumentId, updates);
+                
+                showResult({
+                    message: 'Document updated successfully',
+                    document: updatedDoc
+                });
+            } catch (error) {
+                showResult(`Error updating document: ${error.message}`);
+            }
+        });
+        
+        // Delete a document
+        document.getElementById('test-delete').addEventListener('click', async () => {
+            if (!client) {
+                showResult('Please connect to the database first');
+                return;
+            }
+            
+            if (!testDocumentId) {
+                showResult('No document ID available. Create a document first.');
+                return;
+            }
+            
+            try {
+                const collection = client.collection(collectionName);
+                const result = await collection.delete(testDocumentId);
+                
+                showResult({
+                    message: 'Document deleted successfully',
+                    result
+                });
+                
+                // Clear the document ID
+                testDocumentId = null;
+            } catch (error) {
+                showResult(`Error deleting document: ${error.message}`);
+            }
+        });
+        
+        // Query documents
+        document.getElementById('test-query').addEventListener('click', async () => {
+            if (!client) {
+                showResult('Please connect to the database first');
+                return;
+            }
+            
+            try {
+                const collection = client.collection(collectionName);
+                
+                // Query with various options
+                const query = {
+                    filter: { isActive: true },  // Only active documents
+                    orderBy: 'createdAt:desc',   // Sort by creation date (descending)
+                    limit: 10                    // Get only 10 results
+                };
+                
+                const results = await collection.query(query);
+                
+                showResult({
+                    message: 'Query executed successfully',
+                    count: results.length,
+                    documents: results
+                });
+            } catch (error) {
+                showResult(`Error querying documents: ${error.message}`);
+            }
+        });
+    </script>
+</body>
+</html>
