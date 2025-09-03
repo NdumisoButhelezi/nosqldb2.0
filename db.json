@@ -381,6 +381,17 @@
               "createdBy": "anonymous"
             }
           }
+        },
+        "users": {
+          "407ff9a8-0184-4c68-8f64-18d2ae4f487a": {
+            "email": "ndumiso",
+            "_meta": {
+              "id": "407ff9a8-0184-4c68-8f64-18d2ae4f487a",
+              "createdAt": "2025-08-31T19:25:33.376Z",
+              "updatedAt": "2025-08-31T19:25:33.376Z",
+              "createdBy": "anonymous"
+            }
+          }
         }
       }
     }

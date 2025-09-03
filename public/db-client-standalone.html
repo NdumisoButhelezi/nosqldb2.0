@@ -158,6 +158,49 @@
             border-radius: 4px;
             z-index: 1000;
         }
+        /* Document form editor styles */
+        #dynamic-form {
+            margin-top: 15px;
+        }
+        .form-fields {
+            margin-bottom: 15px;
+        }
+        .form-field-row {
+            display: flex;
+            margin-bottom: 8px;
+            gap: 8px;
+            align-items: center;
+        }
+        .field-name {
+            flex: 2;
+        }
+        .field-type {
+            flex: 1;
+        }
+        .field-value {
+            flex: 2;
+        }
+        .remove-field {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .remove-field:hover {
+            background-color: #c0392b;
+        }
+        #document-edit-tabs {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+        }
     </style>
 </head>
 <body>
@@ -237,7 +280,12 @@
                         <label for="document-id">Document ID (for get/update/delete)</label>
                         <input type="text" id="document-id" placeholder="Leave empty for create">
                     </div>
-                    <div class="form-group">
+                    <div class="tab-buttons" id="document-edit-tabs">
+                        <button class="tab-button active" onclick="switchDocumentEditMode('form')">Form Mode</button>
+                        <button class="tab-button" onclick="switchDocumentEditMode('json')">JSON Mode</button>
+                    </div>
+                    
+                    <div id="json-editor-container" class="form-group" style="display: none;">
                         <label for="document-content">Document Content (JSON)</label>
                         <textarea id="document-content" rows="8" placeholder='{
     "name": "Example Document",
@@ -245,6 +293,30 @@
     "isActive": true
 }'></textarea>
                     </div>
+                    
+                    <div id="form-editor-container">
+                        <div id="dynamic-form">
+                            <!-- Form fields will be added here dynamically -->
+                            <div class="form-fields">
+                                <div class="form-field-row">
+                                    <input type="text" placeholder="Field name" class="field-name">
+                                    <select class="field-type">
+                                        <option value="text">Text</option>
+                                        <option value="number">Number</option>
+                                        <option value="boolean">Boolean</option>
+                                        <option value="date">Date</option>
+                                        <option value="object">Object</option>
+                                        <option value="array">Array</option>
+                                    </select>
+                                    <input type="text" placeholder="Value" class="field-value">
+                                    <button type="button" class="remove-field" onclick="removeField(this)">✕</button>
+                                </div>
+                            </div>
+                            <button type="button" onclick="addField()">+ Add Field</button>
+                            <button type="button" onclick="updateJsonFromForm()">Update JSON</button>
+                        </div>
+                    </div>
+                    
                     <div>
                         <button onclick="createDocument()">Create</button>
                         <button onclick="getDocument()" class="secondary">Get</button>
@@ -595,6 +667,11 @@
                 // Update the content textarea with the fetched document
                 if (result) {
                     document.getElementById('document-content').value = formatJSON(result);
+                    
+                    // If in form mode, update the form from the JSON
+                    if (document.getElementById('form-editor-container').style.display !== 'none') {
+                        updateFormFromJson();
+                    }
                 }
             } catch (err) {
                 document.getElementById('document-result').textContent = `Error: ${err.message}`;
@@ -614,6 +691,11 @@
             
             try {
                 showLoading(true);
+                
+                // If in form mode, update JSON first
+                if (document.getElementById('form-editor-container').style.display !== 'none') {
+                    updateJsonFromForm();
+                }
                 
                 // Get document content from textarea
                 const contentStr = document.getElementById('document-content').value.trim();
@@ -664,6 +746,11 @@
                 if (result && result.deleted) {
                     document.getElementById('document-id').value = '';
                     document.getElementById('document-content').value = '';
+                    
+                    // Also reset the form if in form mode
+                    if (document.getElementById('form-editor-container').style.display !== 'none') {
+                        updateFormFromJson();
+                    }
                 }
             } catch (err) {
                 document.getElementById('document-result').textContent = `Error: ${err.message}`;
@@ -749,6 +836,207 @@
             return true;
         }
         
+        // Document Edit Mode Functions
+        function switchDocumentEditMode(mode) {
+            // Update tab buttons
+            document.querySelectorAll('#document-edit-tabs .tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            
+            // Set active button
+            document.querySelector(`#document-edit-tabs .tab-button[onclick*="${mode}"]`).classList.add('active');
+            
+            if (mode === 'json') {
+                // Show JSON editor, hide form editor
+                document.getElementById('json-editor-container').style.display = 'block';
+                document.getElementById('form-editor-container').style.display = 'none';
+                
+                // Make sure JSON is updated from form
+                updateJsonFromForm();
+            } else {
+                // Show form editor, hide JSON editor
+                document.getElementById('json-editor-container').style.display = 'none';
+                document.getElementById('form-editor-container').style.display = 'block';
+                
+                // Update form from JSON
+                updateFormFromJson();
+            }
+        }
+        
+        // Add a new field to the form
+        function addField() {
+            const formFields = document.querySelector('.form-fields');
+            const newFieldRow = document.createElement('div');
+            newFieldRow.className = 'form-field-row';
+            newFieldRow.innerHTML = `
+                <input type="text" placeholder="Field name" class="field-name">
+                <select class="field-type">
+                    <option value="text">Text</option>
+                    <option value="number">Number</option>
+                    <option value="boolean">Boolean</option>
+                    <option value="date">Date</option>
+                    <option value="object">Object</option>
+                    <option value="array">Array</option>
+                </select>
+                <input type="text" placeholder="Value" class="field-value">
+                <button type="button" class="remove-field" onclick="removeField(this)">✕</button>
+            `;
+            formFields.appendChild(newFieldRow);
+        }
+        
+        // Remove a field from the form
+        function removeField(button) {
+            button.closest('.form-field-row').remove();
+        }
+        
+        // Update JSON from form fields
+        function updateJsonFromForm() {
+            const jsonObj = {};
+            const fieldRows = document.querySelectorAll('.form-field-row');
+            
+            fieldRows.forEach(row => {
+                const fieldName = row.querySelector('.field-name').value.trim();
+                const fieldType = row.querySelector('.field-type').value;
+                let fieldValue = row.querySelector('.field-value').value;
+                
+                if (fieldName) {
+                    // Convert value based on type
+                    switch (fieldType) {
+                        case 'number':
+                            fieldValue = Number(fieldValue);
+                            break;
+                        case 'boolean':
+                            fieldValue = fieldValue.toLowerCase() === 'true';
+                            break;
+                        case 'date':
+                            fieldValue = new Date(fieldValue).toISOString();
+                            break;
+                        case 'object':
+                            try {
+                                fieldValue = JSON.parse(fieldValue);
+                            } catch (e) {
+                                fieldValue = {};
+                            }
+                            break;
+                        case 'array':
+                            try {
+                                fieldValue = JSON.parse(fieldValue);
+                                if (!Array.isArray(fieldValue)) fieldValue = [];
+                            } catch (e) {
+                                fieldValue = [];
+                            }
+                            break;
+                    }
+                    
+                    jsonObj[fieldName] = fieldValue;
+                }
+            });
+            
+            // Update JSON textarea
+            document.getElementById('document-content').value = JSON.stringify(jsonObj, null, 2);
+        }
+        
+        // Update form fields from JSON
+        function updateFormFromJson() {
+            const jsonText = document.getElementById('document-content').value.trim();
+            let jsonObj;
+            
+            try {
+                jsonObj = jsonText ? JSON.parse(jsonText) : {};
+            } catch (e) {
+                alert('Invalid JSON. Please correct the format.');
+                switchDocumentEditMode('json');
+                return;
+            }
+            
+            // Clear existing form fields except the first one
+            const formFields = document.querySelector('.form-fields');
+            while (formFields.children.length > 1) {
+                formFields.removeChild(formFields.lastChild);
+            }
+            
+            // If no fields, ensure we have at least one empty field
+            if (Object.keys(jsonObj).length === 0) {
+                const firstRow = formFields.querySelector('.form-field-row');
+                if (firstRow) {
+                    firstRow.querySelector('.field-name').value = '';
+                    firstRow.querySelector('.field-type').value = 'text';
+                    firstRow.querySelector('.field-value').value = '';
+                }
+                return;
+            }
+            
+            // Fill first row and add additional rows for each property
+            let isFirstRow = true;
+            for (const [key, value] of Object.entries(jsonObj)) {
+                let fieldRow;
+                
+                if (isFirstRow) {
+                    fieldRow = formFields.querySelector('.form-field-row');
+                    isFirstRow = false;
+                } else {
+                    // Create new row for additional fields
+                    fieldRow = document.createElement('div');
+                    fieldRow.className = 'form-field-row';
+                    fieldRow.innerHTML = `
+                        <input type="text" placeholder="Field name" class="field-name">
+                        <select class="field-type">
+                            <option value="text">Text</option>
+                            <option value="number">Number</option>
+                            <option value="boolean">Boolean</option>
+                            <option value="date">Date</option>
+                            <option value="object">Object</option>
+                            <option value="array">Array</option>
+                        </select>
+                        <input type="text" placeholder="Value" class="field-value">
+                        <button type="button" class="remove-field" onclick="removeField(this)">✕</button>
+                    `;
+                    formFields.appendChild(fieldRow);
+                }
+                
+                // Set field name
+                fieldRow.querySelector('.field-name').value = key;
+                
+                // Determine type and format value
+                const fieldType = fieldRow.querySelector('.field-type');
+                const fieldValue = fieldRow.querySelector('.field-value');
+                
+                if (typeof value === 'string') {
+                    // Check if it's a date string
+                    if (!isNaN(Date.parse(value)) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}.\d{3}Z$/.test(value)) {
+                        fieldType.value = 'date';
+                    } else {
+                        fieldType.value = 'text';
+                    }
+                    fieldValue.value = value;
+                } else if (typeof value === 'number') {
+                    fieldType.value = 'number';
+                    fieldValue.value = value;
+                } else if (typeof value === 'boolean') {
+                    fieldType.value = 'boolean';
+                    fieldValue.value = value;
+                } else if (Array.isArray(value)) {
+                    fieldType.value = 'array';
+                    fieldValue.value = JSON.stringify(value);
+                } else if (typeof value === 'object' && value !== null) {
+                    fieldType.value = 'object';
+                    fieldValue.value = JSON.stringify(value);
+                }
+            }
+        }
+        
+        // Modify createDocument function to update JSON from form first if in form mode
+        const originalCreateDocument = createDocument;
+        createDocument = function() {
+            // If in form mode, update JSON first
+            if (document.getElementById('form-editor-container').style.display !== 'none') {
+                updateJsonFromForm();
+            }
+            
+            // Call original createDocument function
+            originalCreateDocument();
+        };
+        
         // Load saved connection settings from session storage
         window.addEventListener('load', () => {
             const savedApiKey = sessionStorage.getItem('nosqldb_apiKey');
@@ -766,6 +1054,9 @@
             if (savedApiKey && savedApiUrl) {
                 document.getElementById('setup-form').dispatchEvent(new Event('submit'));
             }
+            
+            // Initialize form editor
+            updateFormFromJson();
         });
     </script>
 </body>
